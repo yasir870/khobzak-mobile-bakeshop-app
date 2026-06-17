@@ -315,7 +315,7 @@ const CustomerDashboard = ({
     return <NotificationsPage onBack={() => setShowNotifications(false)} />;
   }
   if (showCart) {
-    return <CartPage onBack={() => setShowCart(false)} cartItems={cartItems} setCartItems={setCartItems} />;
+    return <CartPage onBack={() => setShowCart(false)} cartItems={cartItems} setCartItems={setCartItems} bakeryId={realBakeryId} />;
   }
   if (showProfile) {
     return <ProfilePage onBack={() => setShowProfile(false)} />;
