@@ -221,14 +221,28 @@ const BakeryApp = ({ onLogout }: Props) => {
               <CardHeader><CardTitle>الطلبات الواردة</CardTitle></CardHeader>
               <CardContent className="space-y-3">
                 {orders.map(o => (
-                  <div key={o.id} className="border rounded-lg p-3 flex justify-between items-center">
-                    <div>
-                      <div className="font-semibold">طلب #{o.id} · {o.type} × {o.quantity}</div>
-                      <div className="text-sm text-muted-foreground">{o.address} · {o.customer_phone}</div>
+                  <div key={o.id} className="border rounded-lg p-3 space-y-2">
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <div className="font-semibold">طلب #{o.id} · {o.type} × {o.quantity}</div>
+                        <div className="text-sm text-muted-foreground">{o.address} · {o.customer_phone}</div>
+                      </div>
+                      <div className="text-left">
+                        <Badge>{STATUS_LABEL[o.status] || o.status}</Badge>
+                        <div className="text-sm mt-1">{o.total_price} د.ع</div>
+                      </div>
                     </div>
-                    <div className="text-left">
-                      <Badge>{o.status}</Badge>
-                      <div className="text-sm mt-1">{o.total_price} د.ع</div>
+                    <div className="flex gap-2">
+                      {o.status === 'pending_restaurant' && (
+                        <Button size="sm" onClick={() => acceptOrder(o.id)}>
+                          <ChefHat className="ml-2 h-4 w-4" />قبول الطلب
+                        </Button>
+                      )}
+                      {o.status === 'preparing' && (
+                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={() => markReady(o.id)}>
+                          <Truck className="ml-2 h-4 w-4" />جاهز للتوصيل
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}
