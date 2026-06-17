@@ -17,6 +17,7 @@ interface CheckoutPageProps {
   onOrderComplete: (orderData: any) => void;
   cartItems: any[];
   cartTotal: number;
+  bakeryId?: number | null;
 }
 
 interface Location {
@@ -25,7 +26,7 @@ interface Location {
   address?: string;
 }
 
-const CheckoutPage = ({ onBack, onOrderComplete, cartItems, cartTotal }: CheckoutPageProps) => {
+const CheckoutPage = ({ onBack, onOrderComplete, cartItems, cartTotal, bakeryId }: CheckoutPageProps) => {
   const [address, setAddress] = useState('');
   const [locationDetails, setLocationDetails] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('cash');
@@ -202,11 +203,12 @@ const CheckoutPage = ({ onBack, onOrderComplete, cartItems, cartTotal }: Checkou
         {
           customer_id: customerId,
           driver_id: null,
+          bakery_id: bakeryId ?? null,
           type: typeString,
           quantity: cartItems.reduce((sum, item) => sum + item.quantity, 0),
           total_price: cartTotal,
           notes,
-          status: 'pending',
+          status: 'pending_restaurant',
           address: fullAddress,
           customer_phone: customerPhone,
         }
@@ -220,7 +222,7 @@ const CheckoutPage = ({ onBack, onOrderComplete, cartItems, cartTotal }: Checkou
       const orderData = {
         id: data?.id,
         date: new Date().toISOString().split('T')[0],
-        status: data?.status || 'pending',
+        status: data?.status || 'pending_restaurant',
         items: cartItems.map(item => `${item.name} x${item.quantity}`),
         total: cartTotal,
         address: fullAddress,
