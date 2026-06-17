@@ -131,37 +131,56 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
 
     let channel: ReturnType<typeof supabase.channel> | null = null;
 
-    const subscribeToAssignedOrders = async () => {
+    const subscribeRealtime = async () => {
       const { data: driverId } = await supabase.rpc('get_driver_id_from_auth');
       if (!driverId) return;
+      setMyDriverId(Number(driverId));
 
       channel = supabase
-      .channel(`driver-orders-changes:${activeUser.id}`, { config: { private: true } })
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'orders',
-          filter: `driver_id=eq.${driverId}`,
-        },
-        (payload) => {
-          console.log('Order change received:', payload);
+        .channel(`driver-orders-changes:${activeUser.id}`, { config: { private: true } })
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'orders' },
+          (payload) => {
+            const ev = payload.eventType;
+            const newRow: any = payload.new || {};
+            const oldRow: any = payload.old || {};
 
-          if (payload.eventType === 'UPDATE' && payload.new.status === 'received') {
-            toast({
-              title: 'تم استلام الطلب ✅',
-              description: `تم تأكيد استلام الطلب #${payload.new.id} من قبل العميل`,
-            });
+            if (ev === 'UPDATE' && newRow.status === 'received') {
+              toast({
+                title: 'تم استلام الطلب ✅',
+                description: `تم تأكيد استلام الطلب #${newRow.id} من قبل العميل`,
+              });
+            }
+
+            // First-driver-wins UI: if an unassigned order just became assigned
+            // to someone else, mark it as lost so the button disables, then
+            // remove it from the list shortly after.
+            if (
+              ev === 'UPDATE' &&
+              oldRow.driver_id == null &&
+              newRow.driver_id != null &&
+              Number(newRow.driver_id) !== Number(driverId)
+            ) {
+              setLostOrders((prev) => ({ ...prev, [newRow.id]: true }));
+              setTimeout(() => {
+                setOrders((prev) => prev.filter((o) => o.id !== newRow.id));
+                setLostOrders((prev) => {
+                  const next = { ...prev };
+                  delete next[newRow.id];
+                  return next;
+                });
+              }, 1200);
+              return;
+            }
+
+            fetchOrders();
           }
-
-          fetchOrders();
-        }
-      )
-      .subscribe();
+        )
+        .subscribe();
     };
 
-    subscribeToAssignedOrders();
+    subscribeRealtime();
 
     return () => {
       if (channel) supabase.removeChannel(channel);
@@ -210,19 +229,30 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
       let updateData: Partial<Order> = {};
       
       if (action === 'accept') {
-        // Get the driver's ID from the drivers table
-        const { data: driverData, error: driverError } = await supabase.rpc('get_driver_id_from_auth');
-        
-        if (driverError || !driverData) {
-          throw new Error('فشل في الحصول على معرف السائق');
+        // Atomic claim: first driver wins
+        setClaimingId(orderId);
+        try {
+          const { data: claimed, error: claimErr } = await supabase.rpc('claim_order', { _order_id: orderId });
+          if (claimErr) throw claimErr;
+          if (!claimed) {
+            // Someone else got it first — disable then remove
+            setLostOrders((prev) => ({ ...prev, [orderId]: true }));
+            setTimeout(() => {
+              setOrders((prev) => prev.filter((o) => o.id !== orderId));
+              setLostOrders((prev) => {
+                const next = { ...prev };
+                delete next[orderId];
+                return next;
+              });
+            }, 1200);
+            return;
+          }
+          await fetchOrders();
+          toast({ title: 'تم قبول الطلب', description: 'تم إسناد الطلب إليك' });
+        } finally {
+          setClaimingId(null);
         }
-        
-        updateData = { 
-          status: 'accepted' as OrderStatus,
-          driver_id: driverData 
-        };
-      } else if (action === 'start_delivery') {
-        updateData = { status: 'on_the_way' as OrderStatus };
+        return;
       } else if (action === 'reject') {
         // Log detailed information for debugging
         console.log('🔍 Attempting to reject order:', {
