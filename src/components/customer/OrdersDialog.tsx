@@ -128,13 +128,11 @@ const OrdersDialog = ({ open, onOpenChange, onTrackOrder }: OrdersDialogProps) =
     switch (status) {
       case 'delivered':
         return <CheckCircle className="h-3 w-3 text-green-600" />;
-      case 'in-transit':
-      case 'in_progress':
+      case 'in_transit':
         return <Package className="h-3 w-3 text-blue-600" />;
-      case 'accepted':
-      case 'confirmed':
+      case 'preparing':
         return <Clock className="h-3 w-3 text-blue-600" />;
-      case 'pending':
+      case 'pending_restaurant':
         return <Clock className="h-3 w-3 text-yellow-600" />;
       default:
         return <Clock className="h-3 w-3 text-amber-600" />;
@@ -147,17 +145,12 @@ const OrdersDialog = ({ open, onOpenChange, onTrackOrder }: OrdersDialogProps) =
         return 'تم التسليم';
       case 'received':
         return 'تم الاستلام';
-      case 'on_the_way':
-        return 'في الطريق';
-      case 'in-transit':
-      case 'in_progress':
+      case 'in_transit':
         return 'قيد التوصيل';
-      case 'accepted':
-        return 'تم القبول';
-      case 'confirmed':
-        return 'مؤكد';
-      case 'pending':
-        return 'في الانتظار';
+      case 'preparing':
+        return 'قيد التحضير';
+      case 'pending_restaurant':
+        return 'بانتظار قبول المخبز';
       case 'rejected':
         return 'مرفوض';
       default:
@@ -170,14 +163,11 @@ const OrdersDialog = ({ open, onOpenChange, onTrackOrder }: OrdersDialogProps) =
       case 'delivered':
       case 'received':
         return 'bg-green-100 text-green-800';
-      case 'on_the_way':
-      case 'in-transit':
-      case 'in_progress':
+      case 'in_transit':
         return 'bg-blue-100 text-blue-800';
-      case 'accepted':
-      case 'confirmed':
+      case 'preparing':
         return 'bg-cyan-100 text-cyan-800';
-      case 'pending':
+      case 'pending_restaurant':
         return 'bg-yellow-100 text-yellow-800';
       case 'rejected':
         return 'bg-red-100 text-red-800';
@@ -187,11 +177,11 @@ const OrdersDialog = ({ open, onOpenChange, onTrackOrder }: OrdersDialogProps) =
   };
 
   const canTrackOrder = (order: Order) => {
-    return order.driver_id && ['accepted', 'confirmed', 'on_the_way', 'in-transit', 'in_progress'].includes(order.status);
+    return order.driver_id && order.status === 'in_transit';
   };
 
   const canConfirmReceipt = (order: Order) => {
-    return ['on_the_way', 'in-transit'].includes(order.status);
+    return order.status === 'in_transit';
   };
 
   const handleConfirmReceipt = async (orderId: number) => {
