@@ -558,7 +558,7 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
           {/* Available Orders */}
           <TabsContent value="available" className="space-y-4">
             {orders
-              .filter(order => order.status === 'pending')
+              .filter(order => order.status === 'preparing' && order.driver_id == null)
               .map(order => (
                 <Card key={order.id} className="border-l-4 border-l-primary">
                   <CardHeader className="pb-3">
@@ -592,14 +592,20 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
                         onClick={() => handleOrderAction(order.id, 'accept')}
                         className="flex-1"
                         size="sm"
+                        disabled={lostOrders[order.id] || claimingId === order.id}
                       >
-                        قبول الطلب
+                        {lostOrders[order.id]
+                          ? 'تم قبوله من سائق آخر'
+                          : claimingId === order.id
+                            ? 'جاري القبول...'
+                            : 'قبول الطلب'}
                       </Button>
                       <Button
                         variant="outline"
                         onClick={() => handleOrderAction(order.id, 'reject')}
                         className="flex-1"
                         size="sm"
+                        disabled={lostOrders[order.id] || claimingId === order.id}
                       >
                         رفض الطلب
                       </Button>
@@ -608,7 +614,7 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
                 </Card>
               ))
             }
-            {orders.filter(order => order.status === 'pending').length === 0 && (
+            {orders.filter(order => order.status === 'preparing' && order.driver_id == null).length === 0 && (
               <Card>
                 <CardContent className="text-center py-8">
                   <Archive className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -621,7 +627,7 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
           {/* Active Orders */}
           <TabsContent value="active" className="space-y-4">
             {orders
-              .filter(order => ['accepted', 'on_the_way', 'in-transit'].includes(order.status))
+              .filter(order => order.driver_id != null && order.status === 'in_transit')
               .map(order => (
                 <Card key={order.id} className="border-l-4 border-l-primary">
                   <CardHeader className="pb-3">
@@ -666,17 +672,7 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
                       </Button>
                       
                       <div className="flex space-x-2 rtl:space-x-reverse">
-                        {order.status === 'accepted' && (
-                          <Button
-                            onClick={() => handleOrderAction(order.id, 'start_delivery')}
-                            className="flex-1 bg-blue-600 hover:bg-blue-700"
-                            size="sm"
-                          >
-                            <Truck className="h-4 w-4 ml-2" />
-                            بدء التوصيل
-                          </Button>
-                        )}
-                        {order.status === 'on_the_way' && (
+                        {order.status === 'in_transit' && (
                           <Button
                             onClick={() => handleOrderAction(order.id, 'deliver')}
                             className="flex-1 bg-green-600 hover:bg-green-700"
@@ -692,7 +688,7 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
                 </Card>
               ))
             }
-            {orders.filter(order => ['accepted', 'on_the_way', 'in-transit'].includes(order.status)).length === 0 && (
+            {orders.filter(order => order.driver_id != null && order.status === 'in_transit').length === 0 && (
               <Card>
                 <CardContent className="text-center py-8">
                   <Archive className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
