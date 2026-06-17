@@ -203,6 +203,30 @@ const CustomerDashboard = ({
     return () => { supabase.removeChannel(channel); };
   }, [user?.id]);
 
+  // Auto-open tracking modal as soon as an order transitions to in_transit
+  useEffect(() => {
+    if (!user?.id) return;
+    const channel = supabase
+      .channel(`customer-order-transit:${user.id}`, { config: { private: true } })
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'orders' },
+        async (payload: any) => {
+          const newRow = payload.new || {};
+          const oldRow = payload.old || {};
+          if (newRow.status === 'in_transit' && oldRow.status !== 'in_transit') {
+            // Make sure this order belongs to the current customer
+            const phone = user.user_metadata?.phone;
+            if (phone && newRow.customer_phone && newRow.customer_phone !== phone) return;
+            setSelectedOrderForTracking(newRow);
+            setShowTrackingModal(true);
+          }
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user?.id]);
+
   // حفظ cart في localStorage كلما تغيرت
   useEffect(() => {
     console.log('Saving cart to localStorage:', cartItems);
@@ -315,7 +339,7 @@ const CustomerDashboard = ({
     return <NotificationsPage onBack={() => setShowNotifications(false)} />;
   }
   if (showCart) {
-    return <CartPage onBack={() => setShowCart(false)} cartItems={cartItems} setCartItems={setCartItems} />;
+    return <CartPage onBack={() => setShowCart(false)} cartItems={cartItems} setCartItems={setCartItems} bakeryId={realBakeryId} />;
   }
   if (showProfile) {
     return <ProfilePage onBack={() => setShowProfile(false)} />;

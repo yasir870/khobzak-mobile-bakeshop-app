@@ -297,6 +297,7 @@ export type Database = {
       orders: {
         Row: {
           address: string
+          bakery_id: number | null
           created_at: string
           customer_id: number
           customer_phone: string
@@ -312,6 +313,7 @@ export type Database = {
         }
         Insert: {
           address: string
+          bakery_id?: number | null
           created_at?: string
           customer_id: number
           customer_phone: string
@@ -327,6 +329,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          bakery_id?: number | null
           created_at?: string
           customer_id?: number
           customer_phone?: string
@@ -341,6 +344,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_bakery_id_fkey"
+            columns: ["bakery_id"]
+            isOneToOne: false
+            referencedRelation: "bakeries"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_customer_id_fkey"
             columns: ["customer_id"]
@@ -452,6 +462,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_order: { Args: { _order_id: number }; Returns: boolean }
       create_auth_user_for_existing: {
         Args: {
           user_email: string

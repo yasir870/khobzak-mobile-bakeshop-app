@@ -15,6 +15,7 @@ interface CartPageProps {
   onBack: () => void;
   cartItems: CartProduct[];
   setCartItems: React.Dispatch<React.SetStateAction<CartProduct[]>>;
+  bakeryId?: number | null;
 }
 
 interface Order {
@@ -31,7 +32,7 @@ interface Order {
   delivered_at?: string;
 }
 
-const CartPage = ({ onBack, cartItems, setCartItems }: CartPageProps) => {
+const CartPage = ({ onBack, cartItems, setCartItems, bakeryId }: CartPageProps) => {
   const [activeTab, setActiveTab] = useState('cart');
   const [showCheckout, setShowCheckout] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -87,7 +88,7 @@ const CartPage = ({ onBack, cartItems, setCartItems }: CartPageProps) => {
 
   // Real-time subscription for order updates
   useEffect(() => {
-    if (activeTab !== 'orders' || !user?.id) return;
+    if (!user?.id) return;
 
     const channel = supabase
       .channel(`cart-orders-changes:${user.id}`, { config: { private: true } })
@@ -100,26 +101,34 @@ const CartPage = ({ onBack, cartItems, setCartItems }: CartPageProps) => {
         },
         (payload) => {
           console.log('Order status updated:', payload);
-          
-          // Show notification based on status change
-          if (payload.new.status === 'accepted') {
+          const newStatus = payload.new?.status;
+          const oldStatus = (payload.old as any)?.status;
+
+          if (newStatus === 'preparing' && oldStatus !== 'preparing') {
             toast({
-              title: "تم قبول الطلب ✅",
-              description: `الطلب #${payload.new.id} تم قبوله من قبل السائق`,
+              title: 'المخبز يحضّر طلبك 👨‍🍳',
+              description: `الطلب #${payload.new.id} قيد التحضير`,
             });
-          } else if (payload.new.status === 'on_the_way') {
+          } else if (newStatus === 'in_transit' && oldStatus !== 'in_transit') {
             toast({
-              title: "السائق في الطريق 🚚",
+              title: 'السائق في الطريق 🚚',
               description: `الطلب #${payload.new.id} في طريقه إليك`,
             });
-          } else if (payload.new.status === 'received') {
+            // Auto-open tracking modal for this order
+            setOrders((prev) => {
+              const found = prev.find(o => o.id === payload.new.id);
+              const updated = { ...(found || payload.new as any), ...(payload.new as any) } as Order;
+              setSelectedOrderForTracking(updated);
+              setShowTrackingModal(true);
+              return prev;
+            });
+          } else if (newStatus === 'received') {
             toast({
-              title: "تم الاستلام ✨",
+              title: 'تم الاستلام ✨',
               description: `تم تأكيد استلام الطلب #${payload.new.id}`,
             });
           }
-          
-          // Refresh orders
+
           fetchOrders();
         }
       )
@@ -128,19 +137,18 @@ const CartPage = ({ onBack, cartItems, setCartItems }: CartPageProps) => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [activeTab, toast, user?.id]);
+  }, [toast, user?.id]);
 
   const getStatusIcon = (status: string) => {
     switch (status) {
       case 'delivered':
       case 'received':
         return <CheckCircle className="h-4 w-4 text-green-600" />;
-      case 'on_the_way':
-      case 'in-transit':
+      case 'in_transit':
         return <Truck className="h-4 w-4 text-blue-600" />;
-      case 'accepted':
+      case 'preparing':
         return <Package className="h-4 w-4 text-cyan-600" />;
-      case 'pending':
+      case 'pending_restaurant':
         return <Clock className="h-4 w-4 text-amber-600" />;
       default:
         return <Clock className="h-4 w-4 text-gray-600" />;
@@ -153,14 +161,12 @@ const CartPage = ({ onBack, cartItems, setCartItems }: CartPageProps) => {
         return 'تم التسليم';
       case 'received':
         return 'تم الاستلام';
-      case 'on_the_way':
-        return 'في الطريق';
-      case 'in-transit':
+      case 'in_transit':
         return 'قيد التوصيل';
-      case 'accepted':
-        return 'تم القبول';
-      case 'pending':
-        return 'في الانتظار';
+      case 'preparing':
+        return 'قيد التحضير';
+      case 'pending_restaurant':
+        return 'بانتظار قبول المخبز';
       case 'rejected':
         return 'مرفوض';
       default:
@@ -173,12 +179,11 @@ const CartPage = ({ onBack, cartItems, setCartItems }: CartPageProps) => {
       case 'delivered':
       case 'received':
         return 'bg-green-100 text-green-800';
-      case 'on_the_way':
-      case 'in-transit':
+      case 'in_transit':
         return 'bg-blue-100 text-blue-800';
-      case 'accepted':
+      case 'preparing':
         return 'bg-cyan-100 text-cyan-800';
-      case 'pending':
+      case 'pending_restaurant':
         return 'bg-yellow-100 text-yellow-800';
       case 'rejected':
         return 'bg-red-100 text-red-800';
@@ -188,11 +193,11 @@ const CartPage = ({ onBack, cartItems, setCartItems }: CartPageProps) => {
   };
 
   const canTrackOrder = (order: Order) => {
-    return order.driver_id && ['accepted', 'on_the_way', 'in-transit'].includes(order.status);
+    return order.driver_id && order.status === 'in_transit';
   };
 
   const canConfirmReceipt = (order: Order) => {
-    return ['on_the_way', 'in-transit'].includes(order.status);
+    return order.status === 'in_transit';
   };
 
   const handleConfirmReceipt = async (orderId: number) => {
@@ -302,6 +307,7 @@ const CartPage = ({ onBack, cartItems, setCartItems }: CartPageProps) => {
         onOrderComplete={handleOrderComplete}
         cartItems={cartItems}
         cartTotal={cartTotal}
+        bakeryId={bakeryId ?? null}
       />
     );
   }

@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { LogOut, Upload, Trash2, Plus, Image as ImageIcon, Settings, Package, ClipboardList } from 'lucide-react';
+import { LogOut, Upload, Trash2, Plus, Image as ImageIcon, Settings, Package, ClipboardList, ChefHat, Truck } from 'lucide-react';
 
 interface Bakery {
   id: number;
@@ -40,6 +40,7 @@ interface Order {
   address: string;
   customer_phone: string;
   created_at: string;
+  driver_id: number | null;
 }
 
 interface Props { onLogout: () => void }
@@ -57,6 +58,31 @@ const BakeryApp = ({ onLogout }: Props) => {
 
   useEffect(() => { if (activeUser) load(); }, [activeUser?.id]);
 
+  // Realtime subscription on orders for this bakery
+  useEffect(() => {
+    if (!bakery?.id) return;
+    const channel = supabase
+      .channel(`bakery-orders:${bakery.id}`, { config: { private: true } })
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'orders', filter: `bakery_id=eq.${bakery.id}` },
+        () => { reloadOrders(); }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [bakery?.id]);
+
+  const reloadOrders = async () => {
+    if (!bakery) return;
+    const { data } = await supabase
+      .from('orders')
+      .select('*')
+      .eq('bakery_id', bakery.id)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    setOrders((data as any) || []);
+  };
+
   const load = async () => {
     setLoading(true);
     const { data: b } = await supabase
@@ -68,12 +94,35 @@ const BakeryApp = ({ onLogout }: Props) => {
     if (b) {
       const [{ data: p }, { data: o }] = await Promise.all([
         supabase.from('bread_products').select('*').eq('bakery_id', b.id).order('created_at', { ascending: false }),
-        supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(50),
+        supabase.from('orders').select('*').eq('bakery_id', b.id).order('created_at', { ascending: false }).limit(100),
       ]);
       setProducts((p as any) || []);
       setOrders((o as any) || []);
     }
     setLoading(false);
+  };
+
+  const acceptOrder = async (id: number) => {
+    const { error } = await supabase.from('orders').update({ status: 'preparing' }).eq('id', id);
+    if (error) { toast({ title: 'فشل القبول', description: error.message, variant: 'destructive' }); return; }
+    toast({ title: 'تم قبول الطلب', description: 'تم بث الطلب للسائقين' });
+    reloadOrders();
+  };
+
+  const markReady = async (id: number) => {
+    const { error } = await supabase.from('orders').update({ status: 'in_transit' }).eq('id', id);
+    if (error) { toast({ title: 'فشل التحديث', description: error.message, variant: 'destructive' }); return; }
+    toast({ title: 'جاهز للتوصيل', description: 'تم إعلام السائق والزبون' });
+    reloadOrders();
+  };
+
+  const STATUS_LABEL: Record<string, string> = {
+    pending_restaurant: 'بانتظار قبول المخبز',
+    preparing: 'قيد التحضير',
+    in_transit: 'قيد التوصيل',
+    delivered: 'تم التسليم',
+    received: 'تم الاستلام',
+    rejected: 'مرفوض',
   };
 
   const uploadImage = async (file: File, path: string): Promise<string | null> => {
@@ -172,14 +221,28 @@ const BakeryApp = ({ onLogout }: Props) => {
               <CardHeader><CardTitle>الطلبات الواردة</CardTitle></CardHeader>
               <CardContent className="space-y-3">
                 {orders.map(o => (
-                  <div key={o.id} className="border rounded-lg p-3 flex justify-between items-center">
-                    <div>
-                      <div className="font-semibold">طلب #{o.id} · {o.type} × {o.quantity}</div>
-                      <div className="text-sm text-muted-foreground">{o.address} · {o.customer_phone}</div>
+                  <div key={o.id} className="border rounded-lg p-3 space-y-2">
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <div className="font-semibold">طلب #{o.id} · {o.type} × {o.quantity}</div>
+                        <div className="text-sm text-muted-foreground">{o.address} · {o.customer_phone}</div>
+                      </div>
+                      <div className="text-left">
+                        <Badge>{STATUS_LABEL[o.status] || o.status}</Badge>
+                        <div className="text-sm mt-1">{o.total_price} د.ع</div>
+                      </div>
                     </div>
-                    <div className="text-left">
-                      <Badge>{o.status}</Badge>
-                      <div className="text-sm mt-1">{o.total_price} د.ع</div>
+                    <div className="flex gap-2">
+                      {o.status === 'pending_restaurant' && (
+                        <Button size="sm" onClick={() => acceptOrder(o.id)}>
+                          <ChefHat className="ml-2 h-4 w-4" />قبول الطلب
+                        </Button>
+                      )}
+                      {o.status === 'preparing' && (
+                        <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={() => markReady(o.id)}>
+                          <Truck className="ml-2 h-4 w-4" />جاهز للتوصيل
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}

@@ -1,70 +1,49 @@
-# لوحة تحكم المدير + حسابات المخابز
+## الهدف
+ضبط سير عمل الطلب بحيث:
+1. الزبون ينشئ الطلب → يصل للمخبز فقط (Pending_Restaurant).
+2. المخبز يقبل → يُبث الطلب لكل السائقين (Preparing).
+3. أول سائق يقبل يفوز، والبقية يرون الزر معطّل بنص "تم قبوله من سائق آخر" ثم يختفي.
+4. المخبز يضغط "جاهز للتوصيل" → الحالة In_Transit وتفتح خريطة التتبع تلقائياً لدى الزبون.
+5. كل الواجهات الثلاث تتحدث لحظياً عبر Supabase Realtime بدون إعادة تحميل.
 
-## نظرة عامة
-بناء لوحة تحكم للمدير لإدارة السائقين والمخابز، وإضافة نوع جديد من الحسابات (مخبز) يستطيع إدارة منتجاته بنفسه.
+## التغييرات في قاعدة البيانات (migration)
+- إضافة عمود `bakery_id BIGINT REFERENCES public.bakeries(id)` على جدول `orders`، مع فهرس.
+- توحيد قيم `status` على: `pending_restaurant`, `preparing`, `in_transit`, `delivered`, `rejected`, `received`.
+  - تحويل البيانات الحالية: `pending`→`pending_restaurant`، `on_the_way`→`in_transit`.
+- تحديث/إضافة سياسات RLS على `orders`:
+  - المخبز يرى/يحدّث طلبات `bakery_id` التي يملكها فقط.
+  - السائق يرى الطلبات بحالة `preparing` غير المسندة + طلباته المسندة له.
+  - الزبون يرى طلباته فقط.
+- إضافة دالة `claim_order(order_id)` بـ SECURITY DEFINER تنفّذ:
+  `UPDATE orders SET driver_id=:me WHERE id=:order_id AND driver_id IS NULL AND status='preparing'` وترجع true/false.
+  هذا يضمن قاعدة "أول سائق فقط" ذرياً.
+- التأكد من تفعيل Realtime على `orders` (`ALTER PUBLICATION supabase_realtime ADD TABLE public.orders`).
 
-## 1. تغييرات قاعدة البيانات
+## التغييرات في الواجهات
 
-### إضافات Enum
-- إضافة `'bakery'` إلى `app_role` و إلى `user_type` في `profiles`.
+### الزبون (`CheckoutPage`, `OrderTrackingModal`, `OrdersDialog`, `CustomerDashboard`)
+- عند إنشاء الطلب: تمرير `bakery_id` (من المنتج/السلة) و `status='pending_restaurant'`.
+- اشتراك Realtime على طلبات الزبون: عند تغيّر الحالة إلى `in_transit` فتح `OrderTrackingModal` تلقائياً.
+- تحديث خرائط النصوص/الألوان للحالات الجديدة.
 
-### جدول `bakeries` (جديد)
-- `name`, `phone`, `email`, `address`, `logo_url`, `owner_user_id` (uuid)، `approved` (bool)، `created_at`.
-- RLS: المالك يقرأ/يعدّل بياناته، المدير يدير الكل، الكل يقرأ المخابز المعتمدة.
+### المخبز (`BakeryApp`)
+- استعلام الطلبات مفلتر بـ `bakery_id = bakery.id` فقط.
+- اشتراك Realtime على `orders` بفلتر `bakery_id=eq.<id>`.
+- زرّان لكل طلب:
+  - "قبول الطلب" (يظهر عند `pending_restaurant`) → يحدّث الحالة إلى `preparing`.
+  - "جاهز للتوصيل" (يظهر عند `preparing`) → يحدّث الحالة إلى `in_transit`.
 
-### جدول `bread_products` (جديد)
-- `bakery_id`, `name`, `description`, `price` (numeric)، `image_url`, `available` (bool)، `created_at`.
-- RLS: قراءة عامة، الإدارة (insert/update/delete) لمالك المخبز فقط + المدير.
+### السائق (`DriverApp`)
+- قائمة "الطلبات المتاحة" = `status='preparing' AND driver_id IS NULL`.
+- اشتراك Realtime على `orders`:
+  - INSERT/UPDATE حيث status أصبح `preparing` ولا سائق → إضافة للقائمة.
+  - UPDATE حيث `driver_id` صار غير null → إن كان السائق الحالي: نقل للطلبات النشطة. إن كان غيره: تعطيل زر هذا الطلب فوراً ثم إزالته من القائمة. بدون أي Toast.
+- زر "قبول الطلب" يستدعي RPC `claim_order`. إن أعاد false: تعطيل الزر مع نص "تم قبوله من سائق آخر" ثم إزالة الطلب بعد ثانية.
 
-### تخزين
-- استخدام bucket `photos` الموجود (public). سيتم تنظيم المسارات: `bakeries/{bakery_id}/logo.jpg` و `breads/{bakery_id}/{product_id}.jpg`.
-- إضافة سياسات storage للسماح للمالك المعتمد بالرفع/الحذف، والمدير بكل شيء.
+## التحقق
+- بناء ناجح + تجربة يدوية لتدفق طلب واحد عبر الأدوار الثلاثة في علامتي تبويب.
 
-### Trigger
-- تحديث `assign_default_role` ليدعم `'bakery'`.
-
-## 2. Edge Functions
-
-### `admin-manage-users` (جديدة)
-- مصادقة: تتحقق أن المستدعي `is_admin`.
-- العمليات: `create | update | delete | list` على حسابات `driver` و`bakery` (تشمل تغيير email/password/phone/name).
-- تستخدم `SUPABASE_SERVICE_ROLE_KEY` داخلياً، تنشئ/تحدّث `auth.users` ثم تزامن `drivers` أو `bakeries`.
-
-### `create-test-drivers` (موجودة) — تبقى كما هي.
-
-## 3. الواجهات
-
-### لوحة المدير `/admin/dashboard`
-تبويبات:
-- **السائقون**: جدول مع بحث، إضافة/تعديل/حذف، تعديل (الاسم، الهاتف، الإيميل، كلمة السر، الموافقة).
-- **المخابز**: جدول مع بحث، إضافة/تعديل/حذف، رفع شعار، تعديل المنتجات نيابةً عن المخبز.
-- **المنتجات**: عرض كل منتجات الخبز مع رفع صور.
-- حماية: التحقق من `has_role(uid,'admin')` قبل العرض.
-
-### واجهة حساب المخبز `BakeryApp`
-- بعد تسجيل الدخول كمخبز يفتح: ملف المخبز (تعديل الاسم/الشعار/العنوان) + إدارة المنتجات (إضافة/حذف/تعديل/رفع صورة).
-- التوجيه في `Index.tsx` يضيف فرع `bakery` بجانب `customer` و`driver`.
-
-### `AuthPage`
-- إضافة دور `'bakery'` للتسجيل/الدخول. عند التسجيل ينشئ سجل في `bakeries` (غير معتمد افتراضياً، يحتاج موافقة المدير).
-
-### `BakeriesListPage` (موجودة)
-- التحويل لقراءة من جدول `bakeries` (المعتمدة فقط) بدلاً من البيانات الحالية، وعرض الشعار.
-- صفحة قائمة الخبز للمخبز تقرأ من `bread_products` لذلك المخبز.
-
-## 4. الأمان
-- جميع الجداول الجديدة RLS مفعّل.
-- لا يحفظ المدير service role في الفرونت — كل عمليات auth.admin عبر edge function.
-- التحقق من الدور server-side في كل edge function.
-
-## 5. ترتيب التنفيذ
-1. Migration: enums، جداول، RLS، storage policies.
-2. Edge function `admin-manage-users`.
-3. تحديث `AuthPage` + توجيه `Index.tsx` للمخابز.
-4. `BakeryApp` (ملف + منتجات).
-5. `AdminDashboard` بثلاث تبويبات.
-6. تحديث `BakeriesListPage` لاستخدام البيانات الفعلية.
-
-## ملاحظات
-- لوحة المدير ستكون على `/admin/dashboard` (تستبدل الصفحات الفرعية الحالية أو تتعايش معها).
-- يجب أن يكون لدى المستخدم الحالي دور `admin` للوصول — لو ما عندك حساب مدير، نضيف خطوة لتعيين أول مدير عبر SQL.
+## ملاحظات تقنية
+- لن نلمس edge functions في هذه الخطوة.
+- السلة الحالية مرتبطة بمخبز واحد (شاشة قائمة الخبز لمخبز واحد) لذلك `bakery_id` معروف عند الـ checkout.
+- الـ Realtime channels تبقى خاصة (private) كما هو معتمد سابقاً.
