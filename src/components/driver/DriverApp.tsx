@@ -360,8 +360,8 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
       await fetchOrders();
       
       toast({
-        title: action === 'accept' ? "تم قبول الطلب" : action === 'reject' ? "تم رفض الطلب" : "تم تسليم الطلب",
-        description: action === 'accept' ? "تم تعيين الطلب لك بنجاح" : action === 'reject' ? "تم رفض الطلب" : "تم تحديث حالة الطلب بنجاح"
+        title: action === 'reject' ? "تم رفض الطلب" : "تم تحديث الطلب",
+        description: action === 'reject' ? "تم رفض الطلب" : "تم تحديث حالة الطلب بنجاح"
       });
     } catch (error) {
       console.error('❌ خطأ في تحديث حالة الطلب:', error);
