@@ -95,22 +95,14 @@ const OrdersDialog = ({ open, onOpenChange, onTrackOrder }: OrdersDialogProps) =
         (payload) => {
           console.log('Order status updated:', payload);
           
-          // Show notification based on status change
-          if (payload.new.status === 'accepted') {
-            toast({
-              title: "تم قبول الطلب ✅",
-              description: `الطلب #${payload.new.id} تم قبوله من قبل السائق`,
-            });
-          } else if (payload.new.status === 'on_the_way') {
-            toast({
-              title: "السائق في الطريق 🚚",
-              description: `الطلب #${payload.new.id} في طريقه إليك`,
-            });
-          } else if (payload.new.status === 'received') {
-            toast({
-              title: "تم الاستلام ✨",
-              description: `تم تأكيد استلام الطلب #${payload.new.id}`,
-            });
+          const newStatus = payload.new?.status;
+          const oldStatus = (payload.old as any)?.status;
+          if (newStatus === 'preparing' && oldStatus !== 'preparing') {
+            toast({ title: 'المخبز يحضّر طلبك 👨‍🍳', description: `الطلب #${payload.new.id} قيد التحضير` });
+          } else if (newStatus === 'in_transit' && oldStatus !== 'in_transit') {
+            toast({ title: 'السائق في الطريق 🚚', description: `الطلب #${payload.new.id} في طريقه إليك` });
+          } else if (newStatus === 'received') {
+            toast({ title: 'تم الاستلام ✨', description: `تم تأكيد استلام الطلب #${payload.new.id}` });
           }
           
           // Refresh orders
