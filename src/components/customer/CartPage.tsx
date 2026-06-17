@@ -307,6 +307,7 @@ const CartPage = ({ onBack, cartItems, setCartItems, bakeryId }: CartPageProps) 
         onOrderComplete={handleOrderComplete}
         cartItems={cartItems}
         cartTotal={cartTotal}
+        bakeryId={bakeryId ?? null}
       />
     );
   }
