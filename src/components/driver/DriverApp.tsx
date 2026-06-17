@@ -14,7 +14,13 @@ import { useDriverLocation } from '@/hooks/useDriverLocation';
 import { useAuth } from '@/context/AuthContext';
 import DriverMapModal from './DriverMapModal';
 
-type OrderStatus = 'pending' | 'accepted' | 'on_the_way' | 'in-transit' | 'delivered' | 'received' | 'rejected';
+type OrderStatus =
+  | 'pending_restaurant'
+  | 'preparing'
+  | 'in_transit'
+  | 'delivered'
+  | 'received'
+  | 'rejected';
 
 interface Order {
   id: number;
@@ -43,10 +49,9 @@ interface DriverAppProps {
 }
 
 const STATUS_LABELS: Record<OrderStatus, string> = {
-  pending: 'بانتظار القبول',
-  accepted: 'مقبول',
-  on_the_way: 'في الطريق',
-  'in-transit': 'قيد التوصيل',
+  pending_restaurant: 'بانتظار قبول المخبز',
+  preparing: 'قيد التحضير - متاح للقبول',
+  in_transit: 'قيد التوصيل',
   delivered: 'تم التسليم',
   received: 'تم الاستلام',
   rejected: 'مرفوض',
@@ -56,6 +61,9 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [claimingId, setClaimingId] = useState<number | null>(null);
+  const [lostOrders, setLostOrders] = useState<Record<number, true>>({});
+  const [myDriverId, setMyDriverId] = useState<number | null>(null);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [completingOrderId, setCompletingOrderId] = useState<number | null>(null);
   const [showCodeModal, setShowCodeModal] = useState(false);
