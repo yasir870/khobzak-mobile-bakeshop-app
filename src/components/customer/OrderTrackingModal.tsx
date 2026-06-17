@@ -441,10 +441,9 @@ const OrderTrackingModal = ({ isOpen, onClose, order, customerLocation: propCust
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'pending': return 'bg-yellow-500';
-      case 'accepted': return 'bg-cyan-500';
-      case 'on_the_way': 
-      case 'in-transit': return 'bg-blue-500';
+      case 'pending_restaurant': return 'bg-yellow-500';
+      case 'preparing': return 'bg-cyan-500';
+      case 'in_transit': return 'bg-blue-500';
       case 'delivered':
       case 'received': return 'bg-green-500';
       case 'cancelled': return 'bg-red-500';
@@ -454,10 +453,9 @@ const OrderTrackingModal = ({ isOpen, onClose, order, customerLocation: propCust
 
   const getStatusText = (status: string) => {
     switch (status) {
-      case 'pending': return 'في الانتظار';
-      case 'accepted': return 'تم القبول';
-      case 'on_the_way':
-      case 'in-transit': return 'في الطريق';
+      case 'pending_restaurant': return 'بانتظار قبول المخبز';
+      case 'preparing': return 'قيد التحضير';
+      case 'in_transit': return 'قيد التوصيل';
       case 'delivered':
       case 'received': return 'تم التسليم';
       case 'cancelled': return 'ملغي';
