@@ -18,6 +18,7 @@ interface Payload {
   approved?: boolean
   address?: string
   logo_url?: string
+  suspended?: boolean
 }
 
 Deno.serve(async (req) => {
@@ -120,6 +121,7 @@ Deno.serve(async (req) => {
       if (phone !== undefined) updateFields.phone = phone
       if (email !== undefined) updateFields.email = email
       if (approved !== undefined) updateFields.approved = approved
+      if (role === 'driver' && body.suspended !== undefined) updateFields.suspended = body.suspended
       if (role === 'bakery') {
         if (address !== undefined) updateFields.address = address
         if (logo_url !== undefined) updateFields.logo_url = logo_url
