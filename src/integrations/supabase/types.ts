@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_pages: {
+        Row: {
+          content: string
+          slug: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          content?: string
+          slug: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          content?: string
+          slug?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       bakeries: {
         Row: {
           address: string | null
@@ -83,6 +104,44 @@ export type Database = {
             foreignKeyName: "bakeries_public_id_fkey"
             columns: ["id"]
             isOneToOne: true
+            referencedRelation: "bakeries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bakery_reviews: {
+        Row: {
+          bakery_id: number
+          comment: string | null
+          created_at: string
+          id: number
+          rating: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bakery_id: number
+          comment?: string | null
+          created_at?: string
+          id?: number
+          rating: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bakery_id?: number
+          comment?: string | null
+          created_at?: string
+          id?: number
+          rating?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bakery_reviews_bakery_id_fkey"
+            columns: ["bakery_id"]
+            isOneToOne: false
             referencedRelation: "bakeries"
             referencedColumns: ["id"]
           },
@@ -234,29 +293,35 @@ export type Database = {
       drivers: {
         Row: {
           approved: boolean
+          avatar_url: string | null
           created_at: string
           email: string
           id: number
           name: string
           phone: string
+          suspended: boolean
           updated_at: string
         }
         Insert: {
           approved?: boolean
+          avatar_url?: string | null
           created_at?: string
           email: string
           id?: number
           name: string
           phone: string
+          suspended?: boolean
           updated_at?: string
         }
         Update: {
           approved?: boolean
+          avatar_url?: string | null
           created_at?: string
           email?: string
           id?: number
           name?: string
           phone?: string
+          suspended?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -473,11 +538,13 @@ export type Database = {
         }
         Returns: string
       }
+      generate_delivery_code: { Args: { _order_id: number }; Returns: string }
       get_current_user_role: {
         Args: never
         Returns: Database["public"]["Enums"]["app_role"]
       }
       get_driver_id_from_auth: { Args: never; Returns: number }
+      get_driver_name: { Args: { _driver_id: number }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

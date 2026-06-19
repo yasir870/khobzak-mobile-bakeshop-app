@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogDescription } f
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Info } from 'lucide-react';
 import BreadMenuList from "./BreadMenuList";
+import BakeryReviews from "./BakeryReviews";
 import ContactDialog from "./ContactDialog";
 import Footer from "./Footer";
 import OrdersDialog from "./OrdersDialog";
@@ -462,6 +463,11 @@ const CustomerDashboard = ({
           )
         ) : (
           <BreadMenuList breadTypes={breadTypes} onProductClick={handleProductClick} />
+        )}
+
+        {/* Ratings & Reviews — only for real DB bakeries */}
+        {isDbBakery && realBakeryId && (
+          <BakeryReviews bakeryId={realBakeryId} />
         )}
 
         {/* Quick Actions */}
