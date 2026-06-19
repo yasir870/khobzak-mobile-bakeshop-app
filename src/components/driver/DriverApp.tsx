@@ -13,6 +13,8 @@ import { Info } from 'lucide-react';
 import { useDriverLocation } from '@/hooks/useDriverLocation';
 import { useAuth } from '@/context/AuthContext';
 import DriverMapModal from './DriverMapModal';
+import DriverSettingsPage from './DriverSettingsPage';
+import { Settings } from 'lucide-react';
 
 type OrderStatus =
   | 'pending_restaurant'
@@ -63,7 +65,9 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
   const [isLoading, setIsLoading] = useState(true);
   const [claimingId, setClaimingId] = useState<number | null>(null);
   const [lostOrders, setLostOrders] = useState<Record<number, true>>({});
+  const [lostByName, setLostByName] = useState<Record<number, string>>({});
   const [myDriverId, setMyDriverId] = useState<number | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
   const [showCompletionModal, setShowCompletionModal] = useState(false);
   const [completingOrderId, setCompletingOrderId] = useState<number | null>(null);
   const [showCodeModal, setShowCodeModal] = useState(false);
@@ -163,6 +167,10 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
               Number(newRow.driver_id) !== Number(driverId)
             ) {
               setLostOrders((prev) => ({ ...prev, [newRow.id]: true }));
+              // Look up the claimer name for the disabled button text
+              supabase.rpc('get_driver_name', { _driver_id: newRow.driver_id }).then(({ data }) => {
+                if (data) setLostByName((prev) => ({ ...prev, [newRow.id]: String(data) }));
+              });
               setTimeout(() => {
                 setOrders((prev) => prev.filter((o) => o.id !== newRow.id));
                 setLostOrders((prev) => {
@@ -170,7 +178,12 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
                   delete next[newRow.id];
                   return next;
                 });
-              }, 1200);
+                setLostByName((prev) => {
+                  const next = { ...prev };
+                  delete next[newRow.id];
+                  return next;
+                });
+              }, 2000);
               return;
             }
 
@@ -275,38 +288,10 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
           const order = orders.find(o => o.id === orderId);
           if (!order) throw new Error('الطلب غير موجود');
 
-          // Generate 4-digit code
-          const code = Math.floor(1000 + Math.random() * 9000).toString();
-          setConfirmationCode(code);
-
-          // Get driver ID
-          const { data: driverId } = await supabase.rpc('get_driver_id_from_auth');
-          if (!driverId) throw new Error('فشل في الحصول على معرف السائق');
-
-          // Save code to delivery_codes table
-          const { error: codeError } = await supabase
-            .from('delivery_codes')
-            .insert({
-              order_id: orderId,
-              code,
-              driver_id: driverId,
-              customer_phone: order.customer_phone,
-            });
-
-          if (codeError) throw codeError;
-
-          // Send notification to customer
-          const { error: notifError } = await supabase
-            .from('notifications')
-            .insert({
-              customer_phone: order.customer_phone,
-              order_id: orderId,
-              title: '🔑 رمز تأكيد التسليم',
-              message: `رمز التأكيد لطلبك #${orderId} هو: ${code} - أعطِ هذا الرمز للسائق عند الاستلام`,
-              type: 'delivery_code',
-            });
-
-          if (notifError) throw notifError;
+          // Generate code server-side (SECURITY DEFINER) + notify customer
+          const { data: codeData, error: codeErr } = await supabase.rpc('generate_delivery_code', { _order_id: orderId });
+          if (codeErr) throw codeErr;
+          setConfirmationCode(String(codeData ?? ''));
 
           setShowCodeModal(true);
           toast({
@@ -317,7 +302,7 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
           console.error('Error generating delivery code:', err);
           toast({
             title: 'خطأ',
-            description: 'فشل في إنشاء رمز التأكيد',
+            description: err instanceof Error ? err.message : 'فشل في إنشاء رمز التأكيد',
             variant: 'destructive',
           });
         } finally {
@@ -595,7 +580,7 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
                         disabled={lostOrders[order.id] || claimingId === order.id}
                       >
                         {lostOrders[order.id]
-                          ? 'تم قبوله من سائق آخر'
+                          ? (lostByName[order.id] ? `تم قبوله من السائق ${lostByName[order.id]}` : 'تم قبوله من سائق آخر')
                           : claimingId === order.id
                             ? 'جاري القبول...'
                             : 'قبول الطلب'}
