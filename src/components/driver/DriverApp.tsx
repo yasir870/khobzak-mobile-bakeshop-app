@@ -122,6 +122,21 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
         return;
       }
 
+      // Check suspension
+      const { data: did } = await supabase.rpc('get_driver_id_from_auth');
+      if (did) {
+        const { data: drv } = await supabase.from('drivers').select('suspended').eq('id', did).maybeSingle();
+        if (drv?.suspended) {
+          toast({
+            title: 'الحساب موقوف',
+            description: 'تم تجميد حسابك مؤقتاً. يرجى التواصل مع الإدارة.',
+            variant: 'destructive',
+          });
+          setTimeout(() => onLogout(), 2500);
+          return;
+        }
+      }
+
       await fetchOrders();
       await fetchCustomers();
       setIsLoading(false);
