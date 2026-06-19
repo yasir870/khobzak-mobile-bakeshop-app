@@ -459,6 +459,10 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
     );
   }
 
+  if (showSettings) {
+    return <DriverSettingsPage onBack={() => setShowSettings(false)} />;
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto p-4 max-w-4xl">
