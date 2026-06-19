@@ -1,49 +1,63 @@
-## الهدف
-ضبط سير عمل الطلب بحيث:
-1. الزبون ينشئ الطلب → يصل للمخبز فقط (Pending_Restaurant).
-2. المخبز يقبل → يُبث الطلب لكل السائقين (Preparing).
-3. أول سائق يقبل يفوز، والبقية يرون الزر معطّل بنص "تم قبوله من سائق آخر" ثم يختفي.
-4. المخبز يضغط "جاهز للتوصيل" → الحالة In_Transit وتفتح خريطة التتبع تلقائياً لدى الزبون.
-5. كل الواجهات الثلاث تتحدث لحظياً عبر Supabase Realtime بدون إعادة تحميل.
+# خطة التطوير الشاملة
 
-## التغييرات في قاعدة البيانات (migration)
-- إضافة عمود `bakery_id BIGINT REFERENCES public.bakeries(id)` على جدول `orders`، مع فهرس.
-- توحيد قيم `status` على: `pending_restaurant`, `preparing`, `in_transit`, `delivered`, `rejected`, `received`.
-  - تحويل البيانات الحالية: `pending`→`pending_restaurant`، `on_the_way`→`in_transit`.
-- تحديث/إضافة سياسات RLS على `orders`:
-  - المخبز يرى/يحدّث طلبات `bakery_id` التي يملكها فقط.
-  - السائق يرى الطلبات بحالة `preparing` غير المسندة + طلباته المسندة له.
-  - الزبون يرى طلباته فقط.
-- إضافة دالة `claim_order(order_id)` بـ SECURITY DEFINER تنفّذ:
-  `UPDATE orders SET driver_id=:me WHERE id=:order_id AND driver_id IS NULL AND status='preparing'` وترجع true/false.
-  هذا يضمن قاعدة "أول سائق فقط" ذرياً.
-- التأكد من تفعيل Realtime على `orders` (`ALTER PUBLICATION supabase_realtime ADD TABLE public.orders`).
+## 1) إصلاح خطأ "فشل في إنشاء رمز التأكيد"
+- مراجعة منطق توليد رمز التسليم (`delivery_codes`) في `DriverApp.tsx` وسياسات RLS.
+- التأكد من أن السائق المصادق عليه لديه صلاحية INSERT في `delivery_codes` لطلبه فقط.
+- إصلاح السياسة أو الكود (الأرجح: تحديث السياسة لتسمح للسائق صاحب الطلب بإنشاء الرمز، أو تحويل التوليد إلى دالة `SECURITY DEFINER` باسم `generate_delivery_code(order_id)`).
 
-## التغييرات في الواجهات
+## 2) قفل لوحة المشرف على بريد واحد
+- جعل `yh572831@gmail.com` المشرف الوحيد:
+  - إضافة دور `admin` له في `user_roles` عبر migration.
+  - في `AdminDashboard.tsx`: التحقق من البريد + الدور معاً قبل عرض اللوحة.
+  - إخفاء أي روابط/أزرار إدارية من واجهات الزبون والسائق والمخبز (مراجعة `CustomerDashboard`, `DriverApp`, `BakeryApp`).
+- توسيع `admin-manage-users` ليدعم:
+  - تجميد/إلغاء تجميد سائق (حقل `suspended boolean` على `drivers`).
+  - تغيير كلمة مرور أي سائق (موجود جزئياً).
+- إضافة قسم "إدارة صفحات التطبيق" داخل لوحة المشرف:
+  - جدول `app_pages(slug, title, content_ar, updated_at)` مع صفحتي `about` و `privacy`.
+  - تحرير من اللوحة، والصفحات العامة `/about` و `/privacy` تقرأ من الجدول.
 
-### الزبون (`CheckoutPage`, `OrderTrackingModal`, `OrdersDialog`, `CustomerDashboard`)
-- عند إنشاء الطلب: تمرير `bakery_id` (من المنتج/السلة) و `status='pending_restaurant'`.
-- اشتراك Realtime على طلبات الزبون: عند تغيّر الحالة إلى `in_transit` فتح `OrderTrackingModal` تلقائياً.
-- تحديث خرائط النصوص/الألوان للحالات الجديدة.
+## 3) صفحة إعدادات السائق
+- إضافة `DriverSettingsPage.tsx` داخل `DriverApp`:
+  - رفع/تغيير الصورة الشخصية إلى bucket `photos` (مسار `drivers/{id}/avatar`).
+  - حقل `avatar_url` على `drivers`.
+  - تعديل الاسم ورقم الهاتف.
+  - تغيير كلمة المرور عبر `supabase.auth.updateUser({ password })`.
 
-### المخبز (`BakeryApp`)
-- استعلام الطلبات مفلتر بـ `bakery_id = bakery.id` فقط.
-- اشتراك Realtime على `orders` بفلتر `bakery_id=eq.<id>`.
-- زرّان لكل طلب:
-  - "قبول الطلب" (يظهر عند `pending_restaurant`) → يحدّث الحالة إلى `preparing`.
-  - "جاهز للتوصيل" (يظهر عند `preparing`) → يحدّث الحالة إلى `in_transit`.
+## 4) نظام تقييم المخابز
+- جدول `bakery_reviews(id, bakery_id, customer_id, rating 1-5, comment, created_at)` + RLS:
+  - الزبون يضيف/يعدّل/يحذف تقييمه فقط.
+  - القراءة عامة للمصادقين.
+- عرض القسم داخل صفحة المخبز (`BreadMenuList` أو ما يقابلها): متوسط النجوم، قائمة التعليقات، نموذج إضافة تقييم.
 
-### السائق (`DriverApp`)
-- قائمة "الطلبات المتاحة" = `status='preparing' AND driver_id IS NULL`.
-- اشتراك Realtime على `orders`:
-  - INSERT/UPDATE حيث status أصبح `preparing` ولا سائق → إضافة للقائمة.
-  - UPDATE حيث `driver_id` صار غير null → إن كان السائق الحالي: نقل للطلبات النشطة. إن كان غيره: تعطيل زر هذا الطلب فوراً ثم إزالته من القائمة. بدون أي Toast.
-- زر "قبول الطلب" يستدعي RPC `claim_order`. إن أعاد false: تعطيل الزر مع نص "تم قبوله من سائق آخر" ثم إزالة الطلب بعد ثانية.
+## 5) سير عمل الطلب (تحسينات على الموجود)
+المنطق الأساسي مطبَّق سابقاً. التعديلات المطلوبة:
+- عند قبول سائق آخر، يظهر نص الزر: **"تم قبوله من السائق {اسم السائق}"** بدلاً من النص الحالي العام.
+  - تعديل `claim_order` ليُرجع `driver_name` أو إضافة `claimed_by_name` يُقرأ من `orders` join `drivers`.
+  - تحديث `DriverApp.tsx` لاستخدام الاسم الحقيقي عند Realtime UPDATE.
+- بدون أي toast على أحداث القبول من قبل سائق آخر (تأكيد إزالة أي toasts متبقية).
+- تأكيد فتح خريطة التتبع التلقائي للزبون عند `in_transit` (موجود) ومحاكاة GPS عند عدم توفر موقع حقيقي.
 
-## التحقق
-- بناء ناجح + تجربة يدوية لتدفق طلب واحد عبر الأدوار الثلاثة في علامتي تبويب.
+## 6) Realtime
+- تفعيل Realtime على الجداول الجديدة: `app_pages` (اختياري)، `bakery_reviews`، `drivers` (لتحديث الصورة/التجميد).
 
-## ملاحظات تقنية
-- لن نلمس edge functions في هذه الخطوة.
-- السلة الحالية مرتبطة بمخبز واحد (شاشة قائمة الخبز لمخبز واحد) لذلك `bakery_id` معروف عند الـ checkout.
-- الـ Realtime channels تبقى خاصة (private) كما هو معتمد سابقاً.
+## القسم التقني (للمطورين)
+**Migrations:**
+- `drivers`: إضافة `avatar_url text`, `suspended boolean default false`.
+- `delivery_codes`: مراجعة policies، أو دالة `generate_delivery_code(_order_id bigint)` `SECURITY DEFINER` تتحقق من `driver_id` المسند للطلب ثم تُدخل الرمز.
+- `app_pages` + GRANT + RLS (قراءة عامة، كتابة admin فقط).
+- `bakery_reviews` + GRANT + RLS.
+- `INSERT INTO user_roles` للبريد المحدد (بعد قراءة `auth.users.id`).
+- تعديل `claim_order` لإرجاع `{success, driver_name}` (JSON) أو استخدام join مباشر في الـ realtime payload.
+
+**Frontend:**
+- توسيع `AdminDashboard.tsx`: تبويبات (السائقون، المخابز، صفحات التطبيق)، أزرار تجميد/إلغاء تجميد.
+- `DriverApp.tsx`: تبويب/زر "الإعدادات" + عرض اسم السائق في نص الزر المعطل.
+- `BakeryDetailPage` (أو مكان عرض منتجات المخبز): قسم التقييمات.
+- منع تسجيل دخول السائق المُجمَّد (فحص `suspended` بعد signIn، تسجيل خروج فوري مع رسالة).
+- صفحات `About` و `Privacy` تجلب المحتوى من `app_pages`.
+
+**ملاحظات:**
+- البريد `yh572831@gmail.com` يجب أن يملك حساباً مسجلاً مسبقاً ليتم تعيين دور admin له. سأضع migration شرطية تستخرج id من `auth.users` إن وُجد.
+
+هل أبدأ التنفيذ؟
