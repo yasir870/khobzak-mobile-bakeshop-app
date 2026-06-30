@@ -361,31 +361,30 @@ const CustomerDashboard = ({
             </div>
           </div>
           <div className="flex items-center space-x-3">
-            {/* Enhanced Location Button like Talabat */}
-            <Button 
-              variant="outline" 
-              size="sm" 
-              className={`relative transition-all duration-300 ${
-                userLocation 
-                  ? 'bg-green-600 hover:bg-green-700 text-white border-green-600 shadow-lg transform hover:scale-105' 
-                  : 'bg-red-500 hover:bg-red-600 text-white border-red-500 shadow-lg animate-pulse'
-              } px-4 py-2 rounded-full`} 
+            {/* Minimal, modern location chip */}
+            <button
+              type="button"
               onClick={handleGetLocation}
               disabled={isGettingLocation}
+              className={`group relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border transition-all duration-200 ${
+                userLocation
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                  : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+              }`}
+              aria-label={userLocation ? t('locationDetected') : t('setLocation')}
             >
-              <MapPin className={`h-4 w-4 ml-2 ${isGettingLocation ? 'animate-spin' : userLocation ? '' : 'animate-bounce'}`} />
-              <span className="font-medium text-sm">
-                {isGettingLocation 
+              <MapPin className={`h-3.5 w-3.5 ${isGettingLocation ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">
+                {isGettingLocation
                   ? t('gettingLocation')
-                  : userLocation 
+                  : userLocation
                     ? t('locationDetected')
-                    : t('setLocation')
-                }
+                    : t('setLocation')}
               </span>
-              {!userLocation && !isGettingLocation && (
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-red-400 rounded-full animate-ping"></div>
+              {userLocation && (
+                <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
               )}
-            </Button>
+            </button>
             
             {/* Notifications Button */}
             <Button 
