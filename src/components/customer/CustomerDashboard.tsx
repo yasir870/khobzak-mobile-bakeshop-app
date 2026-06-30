@@ -244,12 +244,6 @@ const CustomerDashboard = ({
       return;
     }
 
-    // Show permission request message in Arabic as requested
-    toast({
-      title: t('locationPermissionTitle'),
-      description: t('locationPermissionMessage'),
-    });
-
     setIsGettingLocation(true);
     
     navigator.geolocation.getCurrentPosition(
