@@ -3,7 +3,6 @@ import CustomerDashboard from './CustomerDashboard';
 import BakeriesListPage from './BakeriesListPage';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import LocationPermissionDialog from './LocationPermissionDialog';
 
 interface CustomerAppProps {
   onLogout: () => void;
@@ -11,7 +10,6 @@ interface CustomerAppProps {
 
 const CustomerApp = ({ onLogout }: CustomerAppProps) => {
   const [isLoading, setIsLoading] = useState(true);
-  const [showLocationDialog, setShowLocationDialog] = useState(false);
   const [selectedBakeryId, setSelectedBakeryId] = useState<number | null>(null);
   const { toast } = useToast();
   const { user, session, getUserType, isLoading: authLoading } = useAuth();
@@ -51,25 +49,11 @@ const CustomerApp = ({ onLogout }: CustomerAppProps) => {
         return;
       }
 
-      if (navigator.geolocation) {
-        navigator.permissions.query({ name: 'geolocation' }).then((result) => {
-          if (result.state === 'prompt') {
-            setShowLocationDialog(true);
-          }
-        }).catch(() => {
-          setShowLocationDialog(true);
-        });
-      }
-
       setIsLoading(false);
     };
 
     initializeCustomer();
   }, [activeUser, session, authLoading, getUserType, onLogout, toast]);
-
-  const handleLocationPermissionGranted = () => {
-    setShowLocationDialog(false);
-  };
 
   if (authLoading || isLoading) {
     return (
@@ -93,12 +77,6 @@ const CustomerApp = ({ onLogout }: CustomerAppProps) => {
       ) : (
         <BakeriesListPage onSelectBakery={(id) => setSelectedBakeryId(id)} onLogout={onLogout} />
       )}
-      <LocationPermissionDialog 
-        isOpen={showLocationDialog}
-        onClose={() => setShowLocationDialog(false)}
-        onAllowLocation={handleLocationPermissionGranted}
-        onDenyLocation={() => setShowLocationDialog(false)}
-      />
     </>
   );
 };
