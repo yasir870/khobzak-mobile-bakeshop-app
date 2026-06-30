@@ -2,6 +2,11 @@ project_id = "lakvfrohnlinfcqfwkqq"
 
 [auth]
 enable_signup = true
+enable_confirmations = false
+
+[auth.email]
+enable_confirmations = false
+double_confirm_changes = false
 
 [functions.create-test-drivers]
 verify_jwt = false
