@@ -29,46 +29,8 @@ interface BakeriesListPageProps {
   onLogout: () => void;
 }
 
-const staticBakeries: Bakery[] = [
-  {
-    id: 1,
-    name: 'مخبز خبزك الذهبي',
-    image: 'https://lakvfrohnlinfcqfwkqq.supabase.co/storage/v1/object/public/photos//A_logo_on_a_grid-patterned_beige_background_featur.png',
-    rating: 4.8,
-    deliveryTime: '20-30',
-    deliveryPrice: 1500,
-    badge: 'مميز',
-    offers: ['خصم 1500 د.ع'],
-  },
-  {
-    id: 2,
-    name: 'مخبز السنابل',
-    image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&q=80',
-    rating: 4.5,
-    deliveryTime: '25-40',
-    deliveryPrice: 2000,
-    offers: ['توصيل مجاني للطلبات فوق 10,000'],
-  },
-  {
-    id: 3,
-    name: 'مخبز الفرات',
-    image: 'https://images.unsplash.com/photo-1555507036-ab1f4038024a?w=400&q=80',
-    rating: 4.3,
-    deliveryTime: '15-25',
-    deliveryPrice: 1000,
-    isClosed: true,
-  },
-  {
-    id: 4,
-    name: 'مخبز بغداد',
-    image: 'https://images.unsplash.com/photo-1517433367423-c7e5b0f35086?w=400&q=80',
-    rating: 4.6,
-    deliveryTime: '30-45',
-    deliveryPrice: 2500,
-    badge: 'جديد',
-    offers: ['خصم 2000 د.ع على أول طلب'],
-  },
-];
+// All bakeries are now sourced from the database (managed via the admin dashboard).
+const staticBakeries: Bakery[] = [];
 
 type FilterType = 'all' | 'top_rated' | 'free_delivery' | 'fastest';
 type ActiveView = 'home' | 'notifications' | 'profile';

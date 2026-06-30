@@ -136,9 +136,18 @@ const AuthPage: React.FC<AuthPageProps> = ({ role, onBack }) => {
       }
 
       if (result.error) {
+        const raw = result.error.message || '';
+        let friendly = raw;
+        if (/email rate limit|rate limit/i.test(raw)) {
+          friendly = 'تم تجاوز حد إرسال البريد. يرجى المحاولة بعد دقيقة، أو استخدم بريداً مختلفاً.';
+        } else if (/already registered|already exists/i.test(raw)) {
+          friendly = 'هذا البريد مسجل مسبقاً. سجّل الدخول بدلاً من إنشاء حساب.';
+        } else if (/invalid login credentials/i.test(raw)) {
+          friendly = 'البريد أو كلمة المرور غير صحيحة.';
+        }
         toast({
           title: isLogin ? "خطأ في تسجيل الدخول" : "خطأ في إنشاء الحساب",
-          description: result.error.message,
+          description: friendly,
           variant: "destructive",
         });
       } else if (isLogin) {
