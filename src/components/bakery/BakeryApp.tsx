@@ -62,7 +62,7 @@ const BakeryApp = ({ onLogout }: Props) => {
   useEffect(() => {
     if (!bakery?.id) return;
     const channel = supabase
-      .channel(`bakery-orders:${bakery.id}`, { config: { private: true } })
+      .channel(`bakery-orders:${bakery.id}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'orders', filter: `bakery_id=eq.${bakery.id}` },
