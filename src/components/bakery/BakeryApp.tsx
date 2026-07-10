@@ -110,15 +110,21 @@ const BakeryApp = ({ onLogout }: Props) => {
   };
 
   const markReady = async (id: number) => {
-    const { error } = await supabase.from('orders').update({ status: 'in_transit' }).eq('id', id);
+    const currentOrder = orders.find((order) => order.id === id);
+    const nextStatus = currentOrder?.driver_id ? 'in_transit' : 'ready_for_delivery';
+    const { error } = await supabase.from('orders').update({ status: nextStatus }).eq('id', id);
     if (error) { toast({ title: 'فشل التحديث', description: error.message, variant: 'destructive' }); return; }
-    toast({ title: 'جاهز للتوصيل', description: 'تم إعلام السائق والزبون' });
+    toast({
+      title: 'جاهز للتوصيل',
+      description: currentOrder?.driver_id ? 'تم تسليم الطلب للسائق' : 'تم إرسال الطلب لقائمة السائقين',
+    });
     reloadOrders();
   };
 
   const STATUS_LABEL: Record<string, string> = {
     pending_restaurant: 'بانتظار قبول المخبز',
     preparing: 'قيد التحضير',
+    ready_for_delivery: 'جاهز للتوصيل',
     in_transit: 'قيد التوصيل',
     delivered: 'تم التسليم',
     received: 'تم الاستلام',
@@ -240,8 +246,12 @@ const BakeryApp = ({ onLogout }: Props) => {
                       )}
                       {o.status === 'preparing' && (
                         <Button size="sm" className="bg-blue-600 hover:bg-blue-700" onClick={() => markReady(o.id)}>
-                          <Truck className="ml-2 h-4 w-4" />جاهز للتوصيل
+                          <Truck className="ml-2 h-4 w-4" />
+                          {o.driver_id ? 'تم تجهيز الطلب وتسليمه للسائق' : 'جاهز للتوصيل'}
                         </Button>
+                      )}
+                      {o.status === 'ready_for_delivery' && !o.driver_id && (
+                        <Badge variant="secondary">بانتظار قبول سائق</Badge>
                       )}
                     </div>
                   </div>
