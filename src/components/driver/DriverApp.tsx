@@ -158,7 +158,7 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
       setMyDriverId(Number(driverId));
 
       channel = supabase
-        .channel(`driver-orders-changes:${activeUser.id}`, { config: { private: true } })
+        .channel(`driver-orders-changes:${activeUser.id}`)
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'orders' },
