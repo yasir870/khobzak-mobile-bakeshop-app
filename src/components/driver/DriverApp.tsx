@@ -19,6 +19,7 @@ import { Settings } from 'lucide-react';
 type OrderStatus =
   | 'pending_restaurant'
   | 'preparing'
+  | 'ready_for_delivery'
   | 'in_transit'
   | 'delivered'
   | 'received'
@@ -53,6 +54,7 @@ interface DriverAppProps {
 const STATUS_LABELS: Record<OrderStatus, string> = {
   pending_restaurant: 'بانتظار قبول المخبز',
   preparing: 'قيد التحضير - متاح للقبول',
+  ready_for_delivery: 'جاهز للتوصيل - متاح للقبول',
   in_transit: 'قيد التوصيل',
   delivered: 'تم التسليم',
   received: 'تم الاستلام',
@@ -571,7 +573,7 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
           {/* Available Orders */}
           <TabsContent value="available" className="space-y-4">
             {orders
-              .filter(order => order.status === 'preparing' && order.driver_id == null)
+              .filter(order => ['preparing', 'ready_for_delivery', 'in_transit'].includes(order.status) && order.driver_id == null)
               .map(order => (
                 <Card key={order.id} className="border-l-4 border-l-primary">
                   <CardHeader className="pb-3">
@@ -627,7 +629,7 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
                 </Card>
               ))
             }
-            {orders.filter(order => order.status === 'preparing' && order.driver_id == null).length === 0 && (
+            {orders.filter(order => ['preparing', 'ready_for_delivery', 'in_transit'].includes(order.status) && order.driver_id == null).length === 0 && (
               <Card>
                 <CardContent className="text-center py-8">
                   <Archive className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
