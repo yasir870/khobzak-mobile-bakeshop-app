@@ -33,6 +33,7 @@ const OrdersDialog = ({ open, onOpenChange, onTrackOrder }: OrdersDialogProps) =
   const { t } = useTranslation();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
+  const [customerPhone, setCustomerPhone] = useState<string | null>(null);
   const { toast } = useToast();
   const { user } = useAuth();
 
@@ -52,6 +53,7 @@ const OrdersDialog = ({ open, onOpenChange, onTrackOrder }: OrdersDialogProps) =
 
       const userPhone = profile?.phone || authUser.user_metadata?.phone;
       if (!userPhone) return;
+      setCustomerPhone(userPhone);
 
       const { data, error } = await supabase
         .from('orders')
@@ -81,16 +83,17 @@ const OrdersDialog = ({ open, onOpenChange, onTrackOrder }: OrdersDialogProps) =
 
   // Real-time subscription for order status updates
   useEffect(() => {
-    if (!open || !user?.id) return;
+    if (!open || !customerPhone) return;
 
     const channel = supabase
-      .channel(`customer-orders-changes:${user.id}`, { config: { private: true } })
+      .channel(`customer-orders-changes:${customerPhone}`)
       .on(
         'postgres_changes',
         {
-          event: 'UPDATE',
+          event: '*',
           schema: 'public',
-          table: 'orders'
+          table: 'orders',
+          filter: `customer_phone=eq.${customerPhone}`
         },
         (payload) => {
           console.log('Order status updated:', payload);
@@ -114,7 +117,7 @@ const OrdersDialog = ({ open, onOpenChange, onTrackOrder }: OrdersDialogProps) =
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [open, toast, user?.id]);
+  }, [open, toast, customerPhone]);
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -124,6 +127,8 @@ const OrdersDialog = ({ open, onOpenChange, onTrackOrder }: OrdersDialogProps) =
         return <Package className="h-3 w-3 text-blue-600" />;
       case 'preparing':
         return <Clock className="h-3 w-3 text-blue-600" />;
+      case 'ready_for_delivery':
+        return <Truck className="h-3 w-3 text-blue-600" />;
       case 'pending_restaurant':
         return <Clock className="h-3 w-3 text-yellow-600" />;
       default:
@@ -141,6 +146,8 @@ const OrdersDialog = ({ open, onOpenChange, onTrackOrder }: OrdersDialogProps) =
         return 'قيد التوصيل';
       case 'preparing':
         return 'قيد التحضير';
+      case 'ready_for_delivery':
+        return 'بانتظار السائق';
       case 'pending_restaurant':
         return 'بانتظار قبول المخبز';
       case 'rejected':
@@ -158,6 +165,7 @@ const OrdersDialog = ({ open, onOpenChange, onTrackOrder }: OrdersDialogProps) =
       case 'in_transit':
         return 'bg-blue-100 text-blue-800';
       case 'preparing':
+      case 'ready_for_delivery':
         return 'bg-cyan-100 text-cyan-800';
       case 'pending_restaurant':
         return 'bg-yellow-100 text-yellow-800';
