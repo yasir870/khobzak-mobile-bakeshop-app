@@ -95,7 +95,7 @@ const OrdersDialog = ({ open, onOpenChange, onTrackOrder }: OrdersDialogProps) =
           table: 'orders',
           filter: `customer_phone=eq.${customerPhone}`
         },
-        (payload) => {
+        (payload: any) => {
           console.log('Order status updated:', payload);
           
           const newStatus = payload.new?.status;
