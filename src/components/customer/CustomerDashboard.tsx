@@ -67,6 +67,7 @@ const CustomerDashboard = ({
   const [showActiveOrdersModal, setShowActiveOrdersModal] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [customerPhone, setCustomerPhone] = useState<string | null>(null);
   const [dbBreads, setDbBreads] = useState<BreadProduct[] | null>(null);
   const [loadingBreads, setLoadingBreads] = useState(false);
   // bakeryId >= 10000 means a real bakery from DB (offset added in BakeriesListPage)
@@ -185,6 +186,21 @@ const CustomerDashboard = ({
   useEffect(() => {
     if (!user?.id) return;
 
+    const resolveCustomerPhone = async () => {
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('phone')
+        .eq('id', user.id)
+        .maybeSingle();
+      setCustomerPhone(profile?.phone || user.user_metadata?.phone || null);
+    };
+
+    resolveCustomerPhone();
+  }, [user?.id, user?.user_metadata?.phone]);
+
+  useEffect(() => {
+    if (!user?.id) return;
+
     const fetchUnread = async () => {
       const { count } = await supabase
         .from('notifications')
@@ -206,19 +222,16 @@ const CustomerDashboard = ({
 
   // Auto-open tracking modal as soon as an order transitions to in_transit
   useEffect(() => {
-    if (!user?.id) return;
+    if (!customerPhone) return;
     const channel = supabase
-      .channel(`customer-order-transit:${user.id}`, { config: { private: true } })
+      .channel(`customer-order-transit:${customerPhone}`)
       .on(
         'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'orders' },
+        { event: 'UPDATE', schema: 'public', table: 'orders', filter: `customer_phone=eq.${customerPhone}` },
         async (payload: any) => {
           const newRow = payload.new || {};
           const oldRow = payload.old || {};
           if (newRow.status === 'in_transit' && oldRow.status !== 'in_transit') {
-            // Make sure this order belongs to the current customer
-            const phone = user.user_metadata?.phone;
-            if (phone && newRow.customer_phone && newRow.customer_phone !== phone) return;
             setSelectedOrderForTracking(newRow);
             setShowTrackingModal(true);
           }
@@ -226,7 +239,7 @@ const CustomerDashboard = ({
       )
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user?.id]);
+  }, [customerPhone]);
 
   // حفظ cart في localStorage كلما تغيرت
   useEffect(() => {
