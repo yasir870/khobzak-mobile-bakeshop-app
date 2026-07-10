@@ -32,6 +32,7 @@ const ActiveOrdersModal = ({ isOpen, onClose, onTrackOrder }: ActiveOrdersModalP
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [customerPhone, setCustomerPhone] = useState<string | null>(null);
   const { toast } = useToast();
 
   const fetchActiveOrders = async () => {
@@ -58,12 +59,13 @@ const ActiveOrdersModal = ({ isOpen, onClose, onTrackOrder }: ActiveOrdersModalP
         setError('لم يتم العثور على رقم الهاتف في الحساب');
         return;
       }
+      setCustomerPhone(userPhone);
 
       const { data, error: fetchError } = await supabase
         .from('orders')
         .select('*')
         .eq('customer_phone', userPhone)
-        .in('status', ['pending_restaurant', 'preparing', 'in_transit'])
+        .in('status', ['pending_restaurant', 'preparing', 'ready_for_delivery', 'in_transit'])
         .order('created_at', { ascending: false });
 
       if (fetchError) {
@@ -103,6 +105,21 @@ const ActiveOrdersModal = ({ isOpen, onClose, onTrackOrder }: ActiveOrdersModalP
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isOpen || !customerPhone) return;
+
+    const channel = supabase
+      .channel(`active-customer-orders:${customerPhone}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'orders', filter: `customer_phone=eq.${customerPhone}` },
+        () => { fetchActiveOrders(); }
+      )
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [isOpen, customerPhone]);
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'pending_restaurant': return 'bg-yellow-500 hover:bg-yellow-600';
@@ -116,6 +133,7 @@ const ActiveOrdersModal = ({ isOpen, onClose, onTrackOrder }: ActiveOrdersModalP
     switch (status) {
       case 'pending_restaurant': return 'بانتظار قبول المخبز';
       case 'preparing': return 'قيد التحضير';
+      case 'ready_for_delivery': return 'بانتظار السائق';
       case 'in_transit': return 'قيد التوصيل';
       default: return status;
     }
@@ -136,7 +154,7 @@ const ActiveOrdersModal = ({ isOpen, onClose, onTrackOrder }: ActiveOrdersModalP
       };
     }
     
-    if (order.status === 'pending_restaurant' || order.status === 'preparing') {
+    if (order.status === 'pending_restaurant' || order.status === 'preparing' || order.status === 'ready_for_delivery') {
       return {
         canTrack: false,
         reason: 'الطلب لم يخرج للتوصيل بعد',
