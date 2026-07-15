@@ -11,6 +11,7 @@ import TestDriversPage from "@/components/admin/TestDriversPage";
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import About from "./pages/About";
 import Privacy from "./pages/Privacy";
+import OAuthConsent from "./pages/OAuthConsent";
 import { LanguageProvider } from "./context/LanguageContext";
 import { AuthProvider } from "./context/AuthContext";
 
@@ -33,6 +34,7 @@ const App = () => (
             <Route path="/admin/test-drivers" element={<TestDriversPage />} />
             <Route path="/admin/check-customers" element={<CheckCustomersPage />} />
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
+            <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
