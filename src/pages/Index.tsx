@@ -20,6 +20,13 @@ const Index = () => {
   // Auto-redirect authenticated users to their app
   useEffect(() => {
     if (!isLoading && activeUser) {
+      // If signed in during an OAuth consent flow, bounce back to the preserved URL.
+      const url = new URL(window.location.href);
+      const next = url.searchParams.get('next');
+      if (next && next.startsWith('/')) {
+        window.location.replace(next);
+        return;
+      }
       const userType = getUserType();
       if (userType === 'customer') {
         setSelectedRole('customer');
