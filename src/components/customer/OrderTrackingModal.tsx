@@ -285,7 +285,7 @@ const OrderTrackingModal = ({ isOpen, onClose, order, customerLocation: propCust
 
       if (error) {
         console.error('خطأ في جلب موقع السائق:', error);
-        setMapError('لا يمكن الوصول لموقع السائق. قد يكون السائق لم يبدأ التتبع بعد.');
+        setMapError('بانتظار تحديث موقع السائق...');
         setIsLoading(false);
         return;
       }
@@ -304,7 +304,7 @@ const OrderTrackingModal = ({ isOpen, onClose, order, customerLocation: propCust
           map.current.fitBounds(bounds, { padding: [50, 50] });
         }
       } else {
-        setMapError('موقع السائق غير متاح حالياً. السائق لم يبدأ التتبع بعد.');
+        setMapError('بانتظار تحديث موقع السائق...');
         setIsLoading(false);
       }
     } catch (error) {
@@ -483,9 +483,9 @@ const OrderTrackingModal = ({ isOpen, onClose, order, customerLocation: propCust
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl h-[85vh] p-0 overflow-hidden">
+      <DialogContent className="max-w-4xl w-[96vw] h-[88vh] p-0 overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="bg-gradient-to-r from-blue-600 to-cyan-500 p-4 text-white">
+        <div className="bg-gradient-to-r from-blue-600 to-cyan-500 p-4 text-white shrink-0">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-xl font-bold">تتبع الطلب #{order.id}</h2>
@@ -516,7 +516,7 @@ const OrderTrackingModal = ({ isOpen, onClose, order, customerLocation: propCust
         </div>
 
         {/* Map Container */}
-        <div className="relative flex-1 h-[calc(85vh-180px)]">
+        <div className="relative flex-1 min-h-0">
           {isLoading && (
             <div className="absolute inset-0 bg-white/90 flex items-center justify-center z-20">
               <div className="text-center">
@@ -530,18 +530,20 @@ const OrderTrackingModal = ({ isOpen, onClose, order, customerLocation: propCust
           )}
 
           {mapError && !isLoading && (
-            <div className="absolute inset-0 bg-gradient-to-b from-gray-100 to-gray-200 flex items-center justify-center z-20">
-              <div className="text-center p-6 max-w-sm">
-                <div className="w-20 h-20 mx-auto mb-4 bg-red-100 rounded-full flex items-center justify-center">
-                  <MapPin className="h-10 w-10 text-red-500" />
-                </div>
-                <h3 className="text-lg font-bold text-gray-800 mb-2">الموقع غير متاح</h3>
-                <p className="text-gray-600 text-sm mb-4">{mapError}</p>
-                <Button onClick={refreshLocation} disabled={isRefreshing}>
-                  <RefreshCw className={`h-4 w-4 ml-2 ${isRefreshing ? 'animate-spin' : ''}`} />
-                  إعادة المحاولة
-                </Button>
+            <div className="absolute top-3 left-3 right-16 z-[500] flex items-center justify-between gap-2 rounded-xl bg-amber-50/95 border border-amber-200 px-3 py-2 shadow-md">
+              <div className="flex items-center gap-2 min-w-0">
+                <MapPin className="h-4 w-4 shrink-0 text-amber-600" />
+                <p className="text-xs sm:text-sm text-amber-800 truncate">{mapError}</p>
               </div>
+              <Button
+                onClick={refreshLocation}
+                disabled={isRefreshing}
+                size="sm"
+                variant="ghost"
+                className="h-8 shrink-0 text-amber-800 hover:bg-amber-100"
+              >
+                <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+              </Button>
             </div>
           )}
 

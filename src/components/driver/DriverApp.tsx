@@ -481,60 +481,64 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto p-4 max-w-4xl">
+    <div className="min-h-screen bg-background overflow-x-hidden">
+      <div className="container mx-auto px-3 py-3 sm:p-4 max-w-4xl">
         {/* Header */}
-        <div className="flex justify-between items-center mb-6">
-          <div className="flex items-center space-x-2 rtl:space-x-reverse">
-            <Truck className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold text-foreground">تطبيق السائق</h1>
-          </div>
-          <div className="flex items-center space-x-2 rtl:space-x-reverse">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={fetchOrders}
-              className="flex items-center space-x-2 rtl:space-x-reverse"
-              disabled={isLoading}
-            >
-              <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowMapModal(true)}
-              className="flex items-center space-x-2 rtl:space-x-reverse"
-            >
-              <Map className="h-4 w-4" />
-              <span>الخريطة</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowSettings(true)}
-              className="flex items-center space-x-2 rtl:space-x-reverse"
-            >
-              <Settings className="h-4 w-4" />
-              <span>الإعدادات</span>
-            </Button>
-            <Button
-              variant="outline"
-              onClick={onLogout}
-              className="flex items-center space-x-2 rtl:space-x-reverse"
-            >
-              <LogOut className="h-4 w-4" />
-              <span>تسجيل الخروج</span>
-            </Button>
+        <div className="sticky top-0 z-30 -mx-3 mb-4 bg-background/95 px-3 py-2 backdrop-blur border-b sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Truck className="h-5 w-5 sm:h-6 sm:w-6 shrink-0 text-primary" />
+              <h1 className="text-lg sm:text-2xl font-bold text-foreground truncate">تطبيق السائق</h1>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={fetchOrders}
+                className="h-11 w-11"
+                disabled={isLoading}
+                aria-label="تحديث"
+              >
+                <RefreshCw className={`h-5 w-5 ${isLoading ? 'animate-spin' : ''}`} />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setShowMapModal(true)}
+                className="h-11 w-11"
+                aria-label="الخريطة"
+              >
+                <Map className="h-5 w-5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setShowSettings(true)}
+                className="h-11 w-11"
+                aria-label="الإعدادات"
+              >
+                <Settings className="h-5 w-5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={onLogout}
+                className="h-11 w-11"
+                aria-label="تسجيل الخروج"
+              >
+                <LogOut className="h-5 w-5" />
+              </Button>
+            </div>
           </div>
         </div>
 
         {/* Location Status */}
-        <Card className="mb-6">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3 rtl:space-x-reverse">
-                <MapPin className="h-5 w-5 text-primary" />
-                <div>
+        <Card className="mb-4 sm:mb-6">
+          <CardContent className="p-3 sm:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <MapPin className="h-5 w-5 shrink-0 text-primary" />
+                <div className="min-w-0">
                   <p className="text-sm font-medium">حالة الموقع</p>
                   {isTracking ? (
                     <p className="text-sm text-muted-foreground">
@@ -547,66 +551,63 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
               </div>
               <Button
                 variant="outline"
-                size="sm"
                 onClick={isTracking ? stopTracking : startTracking}
-                disabled={false}
-                className="flex items-center space-x-2 rtl:space-x-reverse"
+                className="h-11 flex-1 sm:flex-none gap-2"
               >
-                <RefreshCw className={`h-4 w-4`} />
+                <RefreshCw className="h-4 w-4" />
                 <span>{isTracking ? 'إيقاف التتبع' : 'بدء التتبع'}</span>
               </Button>
             </div>
             {locationError && (
-              <p className="text-sm text-destructive mt-2">{locationError}</p>
+              <p className="text-sm text-destructive mt-2 break-words">{locationError}</p>
             )}
           </CardContent>
         </Card>
 
         {/* Orders Tabs */}
         <Tabs defaultValue="available" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="available">الطلبات المتاحة</TabsTrigger>
-            <TabsTrigger value="active">طلباتي الحالية</TabsTrigger>
-            <TabsTrigger value="completed">الطلبات المكتملة</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-3 h-auto gap-1 p-1">
+            <TabsTrigger value="available" className="h-11 whitespace-normal px-1 text-xs sm:text-sm leading-tight">الطلبات المتاحة</TabsTrigger>
+            <TabsTrigger value="active" className="h-11 whitespace-normal px-1 text-xs sm:text-sm leading-tight">طلباتي الحالية</TabsTrigger>
+            <TabsTrigger value="completed" className="h-11 whitespace-normal px-1 text-xs sm:text-sm leading-tight">الطلبات المكتملة</TabsTrigger>
           </TabsList>
 
           {/* Available Orders */}
-          <TabsContent value="available" className="space-y-4">
+          <TabsContent value="available" className="space-y-4 mt-4">
             {orders
               .filter(order => ['preparing', 'ready_for_delivery', 'in_transit'].includes(order.status) && order.driver_id == null)
               .map(order => (
-                <Card key={order.id} className="border-l-4 border-l-primary">
-                  <CardHeader className="pb-3">
-                    <div className="flex justify-between items-start">
-                      <CardTitle className="text-lg">طلب رقم #{order.id}</CardTitle>
-                      <Badge variant="secondary">{STATUS_LABELS[order.status]}</Badge>
+                <Card key={order.id} className="border-l-4 border-l-primary overflow-hidden">
+                  <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-3">
+                    <div className="flex justify-between items-start gap-2">
+                      <CardTitle className="text-base sm:text-lg truncate">طلب رقم #{order.id}</CardTitle>
+                      <Badge variant="secondary" className="shrink-0 whitespace-nowrap text-[11px]">{STATUS_LABELS[order.status]}</Badge>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span>{new Date(order.created_at).toLocaleDateString('ar-IQ')}</span>
+                  <CardContent className="space-y-3 p-3 pt-0 sm:p-6 sm:pt-0">
+                    <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2 sm:gap-4 text-sm">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{new Date(order.created_at).toLocaleDateString('ar-IQ')}</span>
                       </div>
-                      <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                        <Phone className="h-4 w-4 text-muted-foreground" />
-                        <span>{getCustomerName(order.customer_phone)}</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{getCustomerName(order.customer_phone)}</span>
                       </div>
                     </div>
                     
-                    <div className="space-y-2">
+                    <div className="space-y-1.5 text-sm break-words">
                       <p><strong>النوع:</strong> {order.type}</p>
                       <p><strong>الكمية:</strong> {order.quantity}</p>
                       <p><strong>السعر:</strong> {order.total_price} د.ع</p>
-                      <p><strong>العنوان:</strong> {order.address}</p>
+                      <p className="break-words"><strong>العنوان:</strong> {order.address}</p>
                       {order.notes && <p><strong>ملاحظات:</strong> {order.notes}</p>}
                     </div>
 
-                    <div className="flex space-x-2 rtl:space-x-reverse pt-2">
+                    <div className="flex flex-col sm:flex-row gap-2 pt-2">
                       <Button
                         onClick={() => handleOrderAction(order.id, 'accept')}
-                        className="flex-1"
-                        size="sm"
+                        className="flex-1 h-12 text-sm"
                         disabled={lostOrders[order.id] || claimingId === order.id}
                       >
                         {lostOrders[order.id]
@@ -618,8 +619,7 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
                       <Button
                         variant="outline"
                         onClick={() => handleOrderAction(order.id, 'reject')}
-                        className="flex-1"
-                        size="sm"
+                        className="flex-1 h-12 text-sm"
                         disabled={lostOrders[order.id] || claimingId === order.id}
                       >
                         رفض الطلب
@@ -640,38 +640,38 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
           </TabsContent>
 
           {/* Active Orders */}
-          <TabsContent value="active" className="space-y-4">
+          <TabsContent value="active" className="space-y-4 mt-4">
             {orders
               .filter(order => order.driver_id != null && order.status === 'in_transit')
               .map(order => (
-                <Card key={order.id} className="border-l-4 border-l-primary">
-                  <CardHeader className="pb-3">
-                    <div className="flex justify-between items-start">
-                      <CardTitle className="text-lg">طلب رقم #{order.id}</CardTitle>
-                      <Badge>{STATUS_LABELS[order.status]}</Badge>
+                <Card key={order.id} className="border-l-4 border-l-primary overflow-hidden">
+                  <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-3">
+                    <div className="flex justify-between items-start gap-2">
+                      <CardTitle className="text-base sm:text-lg truncate">طلب رقم #{order.id}</CardTitle>
+                      <Badge className="shrink-0 whitespace-nowrap text-[11px]">{STATUS_LABELS[order.status]}</Badge>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span>{new Date(order.created_at).toLocaleDateString('ar-IQ')}</span>
+                  <CardContent className="space-y-3 p-3 pt-0 sm:p-6 sm:pt-0">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 text-sm">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{new Date(order.created_at).toLocaleDateString('ar-IQ')}</span>
                       </div>
-                      <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                        <Phone className="h-4 w-4 text-muted-foreground" />
-                        <span>{getCustomerName(order.customer_phone)}</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{getCustomerName(order.customer_phone)}</span>
                       </div>
                     </div>
                     
-                    <div className="space-y-2">
+                    <div className="space-y-1.5 text-sm break-words">
                       <p><strong>النوع:</strong> {order.type}</p>
                       <p><strong>الكمية:</strong> {order.quantity}</p>
                       <p><strong>السعر:</strong> {order.total_price} د.ع</p>
-                      <p><strong>العنوان:</strong> {order.address}</p>
+                      <p className="break-words"><strong>العنوان:</strong> {order.address}</p>
                       {order.notes && <p><strong>ملاحظات:</strong> {order.notes}</p>}
                     </div>
 
-                    <div className="flex flex-col space-y-2 pt-2">
+                    <div className="flex flex-col gap-2 pt-2">
                       {/* زر الخريطة */}
                       <Button
                         onClick={() => {
@@ -679,19 +679,17 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
                           setShowMapModal(true);
                         }}
                         variant="outline"
-                        className="w-full border-blue-600 text-blue-700 hover:bg-blue-50"
-                        size="sm"
+                        className="w-full h-12 border-blue-600 text-blue-700 hover:bg-blue-50"
                       >
                         <Navigation className="h-4 w-4 ml-2" />
                         عرض الخريطة والتوجه للعميل
                       </Button>
                       
-                      <div className="flex space-x-2 rtl:space-x-reverse">
+                      <div className="flex gap-2">
                         {order.status === 'in_transit' && (
                           <Button
                             onClick={() => handleOrderAction(order.id, 'deliver')}
-                            className="flex-1 bg-green-600 hover:bg-green-700"
-                            size="sm"
+                            className="flex-1 h-12 bg-green-600 hover:bg-green-700"
                           >
                             <CheckCircle className="h-4 w-4 ml-2" />
                             تأكيد التسليم
@@ -714,36 +712,36 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
           </TabsContent>
 
           {/* Completed Orders */}
-          <TabsContent value="completed" className="space-y-4">
+          <TabsContent value="completed" className="space-y-4 mt-4">
             {orders
               .filter(order => ['delivered', 'received', 'rejected'].includes(order.status))
               .map(order => (
-                <Card key={order.id} className="opacity-75">
-                  <CardHeader className="pb-3">
-                    <div className="flex justify-between items-start">
-                      <CardTitle className="text-lg">طلب رقم #{order.id}</CardTitle>
-                      <Badge variant={order.status === 'delivered' ? 'default' : 'destructive'}>
+                <Card key={order.id} className="opacity-75 overflow-hidden">
+                  <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-3">
+                    <div className="flex justify-between items-start gap-2">
+                      <CardTitle className="text-base sm:text-lg truncate">طلب رقم #{order.id}</CardTitle>
+                      <Badge className="shrink-0 whitespace-nowrap text-[11px]" variant={order.status === 'delivered' ? 'default' : 'destructive'}>
                         {STATUS_LABELS[order.status]}
                       </Badge>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span>{new Date(order.created_at).toLocaleDateString('ar-IQ')}</span>
+                  <CardContent className="space-y-3 p-3 pt-0 sm:p-6 sm:pt-0">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 text-sm">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{new Date(order.created_at).toLocaleDateString('ar-IQ')}</span>
                       </div>
-                      <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                        <Phone className="h-4 w-4 text-muted-foreground" />
-                        <span>{getCustomerName(order.customer_phone)}</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{getCustomerName(order.customer_phone)}</span>
                       </div>
                     </div>
                     
-                    <div className="space-y-2">
+                    <div className="space-y-1.5 text-sm break-words">
                       <p><strong>النوع:</strong> {order.type}</p>
                       <p><strong>الكمية:</strong> {order.quantity}</p>
                       <p><strong>السعر:</strong> {order.total_price} د.ع</p>
-                      <p><strong>العنوان:</strong> {order.address}</p>
+                      <p className="break-words"><strong>العنوان:</strong> {order.address}</p>
                       {order.notes && <p><strong>ملاحظات:</strong> {order.notes}</p>}
                       {order.delivered_at && (
                         <p><strong>تاريخ التسليم:</strong> {new Date(order.delivered_at).toLocaleString('ar-IQ')}</p>
