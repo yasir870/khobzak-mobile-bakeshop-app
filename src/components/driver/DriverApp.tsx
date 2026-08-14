@@ -481,60 +481,64 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto p-4 max-w-4xl">
+    <div className="min-h-screen bg-background overflow-x-hidden">
+      <div className="container mx-auto px-3 py-3 sm:p-4 max-w-4xl">
         {/* Header */}
-        <div className="flex justify-between items-center mb-6">
-          <div className="flex items-center space-x-2 rtl:space-x-reverse">
-            <Truck className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold text-foreground">تطبيق السائق</h1>
-          </div>
-          <div className="flex items-center space-x-2 rtl:space-x-reverse">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={fetchOrders}
-              className="flex items-center space-x-2 rtl:space-x-reverse"
-              disabled={isLoading}
-            >
-              <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowMapModal(true)}
-              className="flex items-center space-x-2 rtl:space-x-reverse"
-            >
-              <Map className="h-4 w-4" />
-              <span>الخريطة</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowSettings(true)}
-              className="flex items-center space-x-2 rtl:space-x-reverse"
-            >
-              <Settings className="h-4 w-4" />
-              <span>الإعدادات</span>
-            </Button>
-            <Button
-              variant="outline"
-              onClick={onLogout}
-              className="flex items-center space-x-2 rtl:space-x-reverse"
-            >
-              <LogOut className="h-4 w-4" />
-              <span>تسجيل الخروج</span>
-            </Button>
+        <div className="sticky top-0 z-30 -mx-3 mb-4 bg-background/95 px-3 py-2 backdrop-blur border-b sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Truck className="h-5 w-5 sm:h-6 sm:w-6 shrink-0 text-primary" />
+              <h1 className="text-lg sm:text-2xl font-bold text-foreground truncate">تطبيق السائق</h1>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={fetchOrders}
+                className="h-11 w-11"
+                disabled={isLoading}
+                aria-label="تحديث"
+              >
+                <RefreshCw className={`h-5 w-5 ${isLoading ? 'animate-spin' : ''}`} />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setShowMapModal(true)}
+                className="h-11 w-11"
+                aria-label="الخريطة"
+              >
+                <Map className="h-5 w-5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setShowSettings(true)}
+                className="h-11 w-11"
+                aria-label="الإعدادات"
+              >
+                <Settings className="h-5 w-5" />
+              </Button>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={onLogout}
+                className="h-11 w-11"
+                aria-label="تسجيل الخروج"
+              >
+                <LogOut className="h-5 w-5" />
+              </Button>
+            </div>
           </div>
         </div>
 
         {/* Location Status */}
-        <Card className="mb-6">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3 rtl:space-x-reverse">
-                <MapPin className="h-5 w-5 text-primary" />
-                <div>
+        <Card className="mb-4 sm:mb-6">
+          <CardContent className="p-3 sm:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <MapPin className="h-5 w-5 shrink-0 text-primary" />
+                <div className="min-w-0">
                   <p className="text-sm font-medium">حالة الموقع</p>
                   {isTracking ? (
                     <p className="text-sm text-muted-foreground">
@@ -547,27 +551,25 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
               </div>
               <Button
                 variant="outline"
-                size="sm"
                 onClick={isTracking ? stopTracking : startTracking}
-                disabled={false}
-                className="flex items-center space-x-2 rtl:space-x-reverse"
+                className="h-11 flex-1 sm:flex-none gap-2"
               >
-                <RefreshCw className={`h-4 w-4`} />
+                <RefreshCw className="h-4 w-4" />
                 <span>{isTracking ? 'إيقاف التتبع' : 'بدء التتبع'}</span>
               </Button>
             </div>
             {locationError && (
-              <p className="text-sm text-destructive mt-2">{locationError}</p>
+              <p className="text-sm text-destructive mt-2 break-words">{locationError}</p>
             )}
           </CardContent>
         </Card>
 
         {/* Orders Tabs */}
         <Tabs defaultValue="available" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="available">الطلبات المتاحة</TabsTrigger>
-            <TabsTrigger value="active">طلباتي الحالية</TabsTrigger>
-            <TabsTrigger value="completed">الطلبات المكتملة</TabsTrigger>
+          <TabsList className="grid w-full grid-cols-3 h-auto gap-1 p-1">
+            <TabsTrigger value="available" className="h-11 whitespace-normal px-1 text-xs sm:text-sm leading-tight">الطلبات المتاحة</TabsTrigger>
+            <TabsTrigger value="active" className="h-11 whitespace-normal px-1 text-xs sm:text-sm leading-tight">طلباتي الحالية</TabsTrigger>
+            <TabsTrigger value="completed" className="h-11 whitespace-normal px-1 text-xs sm:text-sm leading-tight">الطلبات المكتملة</TabsTrigger>
           </TabsList>
 
           {/* Available Orders */}
