@@ -573,42 +573,41 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
           </TabsList>
 
           {/* Available Orders */}
-          <TabsContent value="available" className="space-y-4">
+          <TabsContent value="available" className="space-y-4 mt-4">
             {orders
               .filter(order => ['preparing', 'ready_for_delivery', 'in_transit'].includes(order.status) && order.driver_id == null)
               .map(order => (
-                <Card key={order.id} className="border-l-4 border-l-primary">
-                  <CardHeader className="pb-3">
-                    <div className="flex justify-between items-start">
-                      <CardTitle className="text-lg">طلب رقم #{order.id}</CardTitle>
-                      <Badge variant="secondary">{STATUS_LABELS[order.status]}</Badge>
+                <Card key={order.id} className="border-l-4 border-l-primary overflow-hidden">
+                  <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-3">
+                    <div className="flex justify-between items-start gap-2">
+                      <CardTitle className="text-base sm:text-lg truncate">طلب رقم #{order.id}</CardTitle>
+                      <Badge variant="secondary" className="shrink-0 whitespace-nowrap text-[11px]">{STATUS_LABELS[order.status]}</Badge>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span>{new Date(order.created_at).toLocaleDateString('ar-IQ')}</span>
+                  <CardContent className="space-y-3 p-3 pt-0 sm:p-6 sm:pt-0">
+                    <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2 sm:gap-4 text-sm">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{new Date(order.created_at).toLocaleDateString('ar-IQ')}</span>
                       </div>
-                      <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                        <Phone className="h-4 w-4 text-muted-foreground" />
-                        <span>{getCustomerName(order.customer_phone)}</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{getCustomerName(order.customer_phone)}</span>
                       </div>
                     </div>
                     
-                    <div className="space-y-2">
+                    <div className="space-y-1.5 text-sm break-words">
                       <p><strong>النوع:</strong> {order.type}</p>
                       <p><strong>الكمية:</strong> {order.quantity}</p>
                       <p><strong>السعر:</strong> {order.total_price} د.ع</p>
-                      <p><strong>العنوان:</strong> {order.address}</p>
+                      <p className="break-words"><strong>العنوان:</strong> {order.address}</p>
                       {order.notes && <p><strong>ملاحظات:</strong> {order.notes}</p>}
                     </div>
 
-                    <div className="flex space-x-2 rtl:space-x-reverse pt-2">
+                    <div className="flex flex-col sm:flex-row gap-2 pt-2">
                       <Button
                         onClick={() => handleOrderAction(order.id, 'accept')}
-                        className="flex-1"
-                        size="sm"
+                        className="flex-1 h-12 text-sm"
                         disabled={lostOrders[order.id] || claimingId === order.id}
                       >
                         {lostOrders[order.id]
@@ -620,8 +619,7 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
                       <Button
                         variant="outline"
                         onClick={() => handleOrderAction(order.id, 'reject')}
-                        className="flex-1"
-                        size="sm"
+                        className="flex-1 h-12 text-sm"
                         disabled={lostOrders[order.id] || claimingId === order.id}
                       >
                         رفض الطلب
@@ -642,38 +640,38 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
           </TabsContent>
 
           {/* Active Orders */}
-          <TabsContent value="active" className="space-y-4">
+          <TabsContent value="active" className="space-y-4 mt-4">
             {orders
               .filter(order => order.driver_id != null && order.status === 'in_transit')
               .map(order => (
-                <Card key={order.id} className="border-l-4 border-l-primary">
-                  <CardHeader className="pb-3">
-                    <div className="flex justify-between items-start">
-                      <CardTitle className="text-lg">طلب رقم #{order.id}</CardTitle>
-                      <Badge>{STATUS_LABELS[order.status]}</Badge>
+                <Card key={order.id} className="border-l-4 border-l-primary overflow-hidden">
+                  <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-3">
+                    <div className="flex justify-between items-start gap-2">
+                      <CardTitle className="text-base sm:text-lg truncate">طلب رقم #{order.id}</CardTitle>
+                      <Badge className="shrink-0 whitespace-nowrap text-[11px]">{STATUS_LABELS[order.status]}</Badge>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span>{new Date(order.created_at).toLocaleDateString('ar-IQ')}</span>
+                  <CardContent className="space-y-3 p-3 pt-0 sm:p-6 sm:pt-0">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 text-sm">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{new Date(order.created_at).toLocaleDateString('ar-IQ')}</span>
                       </div>
-                      <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                        <Phone className="h-4 w-4 text-muted-foreground" />
-                        <span>{getCustomerName(order.customer_phone)}</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{getCustomerName(order.customer_phone)}</span>
                       </div>
                     </div>
                     
-                    <div className="space-y-2">
+                    <div className="space-y-1.5 text-sm break-words">
                       <p><strong>النوع:</strong> {order.type}</p>
                       <p><strong>الكمية:</strong> {order.quantity}</p>
                       <p><strong>السعر:</strong> {order.total_price} د.ع</p>
-                      <p><strong>العنوان:</strong> {order.address}</p>
+                      <p className="break-words"><strong>العنوان:</strong> {order.address}</p>
                       {order.notes && <p><strong>ملاحظات:</strong> {order.notes}</p>}
                     </div>
 
-                    <div className="flex flex-col space-y-2 pt-2">
+                    <div className="flex flex-col gap-2 pt-2">
                       {/* زر الخريطة */}
                       <Button
                         onClick={() => {
@@ -681,19 +679,17 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
                           setShowMapModal(true);
                         }}
                         variant="outline"
-                        className="w-full border-blue-600 text-blue-700 hover:bg-blue-50"
-                        size="sm"
+                        className="w-full h-12 border-blue-600 text-blue-700 hover:bg-blue-50"
                       >
                         <Navigation className="h-4 w-4 ml-2" />
                         عرض الخريطة والتوجه للعميل
                       </Button>
                       
-                      <div className="flex space-x-2 rtl:space-x-reverse">
+                      <div className="flex gap-2">
                         {order.status === 'in_transit' && (
                           <Button
                             onClick={() => handleOrderAction(order.id, 'deliver')}
-                            className="flex-1 bg-green-600 hover:bg-green-700"
-                            size="sm"
+                            className="flex-1 h-12 bg-green-600 hover:bg-green-700"
                           >
                             <CheckCircle className="h-4 w-4 ml-2" />
                             تأكيد التسليم
@@ -716,36 +712,36 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
           </TabsContent>
 
           {/* Completed Orders */}
-          <TabsContent value="completed" className="space-y-4">
+          <TabsContent value="completed" className="space-y-4 mt-4">
             {orders
               .filter(order => ['delivered', 'received', 'rejected'].includes(order.status))
               .map(order => (
-                <Card key={order.id} className="opacity-75">
-                  <CardHeader className="pb-3">
-                    <div className="flex justify-between items-start">
-                      <CardTitle className="text-lg">طلب رقم #{order.id}</CardTitle>
-                      <Badge variant={order.status === 'delivered' ? 'default' : 'destructive'}>
+                <Card key={order.id} className="opacity-75 overflow-hidden">
+                  <CardHeader className="p-3 pb-2 sm:p-6 sm:pb-3">
+                    <div className="flex justify-between items-start gap-2">
+                      <CardTitle className="text-base sm:text-lg truncate">طلب رقم #{order.id}</CardTitle>
+                      <Badge className="shrink-0 whitespace-nowrap text-[11px]" variant={order.status === 'delivered' ? 'default' : 'destructive'}>
                         {STATUS_LABELS[order.status]}
                       </Badge>
                     </div>
                   </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        <span>{new Date(order.created_at).toLocaleDateString('ar-IQ')}</span>
+                  <CardContent className="space-y-3 p-3 pt-0 sm:p-6 sm:pt-0">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 text-sm">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{new Date(order.created_at).toLocaleDateString('ar-IQ')}</span>
                       </div>
-                      <div className="flex items-center space-x-2 rtl:space-x-reverse">
-                        <Phone className="h-4 w-4 text-muted-foreground" />
-                        <span>{getCustomerName(order.customer_phone)}</span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Phone className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{getCustomerName(order.customer_phone)}</span>
                       </div>
                     </div>
                     
-                    <div className="space-y-2">
+                    <div className="space-y-1.5 text-sm break-words">
                       <p><strong>النوع:</strong> {order.type}</p>
                       <p><strong>الكمية:</strong> {order.quantity}</p>
                       <p><strong>السعر:</strong> {order.total_price} د.ع</p>
-                      <p><strong>العنوان:</strong> {order.address}</p>
+                      <p className="break-words"><strong>العنوان:</strong> {order.address}</p>
                       {order.notes && <p><strong>ملاحظات:</strong> {order.notes}</p>}
                       {order.delivered_at && (
                         <p><strong>تاريخ التسليم:</strong> {new Date(order.delivered_at).toLocaleString('ar-IQ')}</p>
