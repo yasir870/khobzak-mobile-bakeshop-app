@@ -483,9 +483,9 @@ const OrderTrackingModal = ({ isOpen, onClose, order, customerLocation: propCust
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl h-[85vh] p-0 overflow-hidden">
+      <DialogContent className="max-w-4xl w-[96vw] h-[88vh] p-0 overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="bg-gradient-to-r from-blue-600 to-cyan-500 p-4 text-white">
+        <div className="bg-gradient-to-r from-blue-600 to-cyan-500 p-4 text-white shrink-0">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-xl font-bold">تتبع الطلب #{order.id}</h2>
@@ -516,7 +516,7 @@ const OrderTrackingModal = ({ isOpen, onClose, order, customerLocation: propCust
         </div>
 
         {/* Map Container */}
-        <div className="relative flex-1 h-[calc(85vh-180px)]">
+        <div className="relative flex-1 min-h-0">
           {isLoading && (
             <div className="absolute inset-0 bg-white/90 flex items-center justify-center z-20">
               <div className="text-center">
