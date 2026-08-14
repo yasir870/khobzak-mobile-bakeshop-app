@@ -192,46 +192,22 @@ const ActiveOrdersModal = ({ isOpen, onClose, onTrackOrder }: ActiveOrdersModalP
       return;
     }
 
-    // تحقق من وجود موقع السائق فعلياً
-    try {
-      const { data: driverLocation, error } = await supabase
-        .from('driver_locations')
-        .select('*')
-        .eq('driver_id', order.driver_id)
-        .single();
+    // الطلب قيد التوصيل: افتح شاشة التتبع دائماً.
+    // موقع السائق (إن وجد) يُقرأ لحظياً داخل نافذة التتبع، وإن لم يتوفر تُعرض
+    // الخريطة بآخر موقع معروف أو بموقع الزبون دون حجب الشاشة.
+    onTrackOrder(order);
+    onClose();
 
-      if (error || !driverLocation) {
-        toast({
-          title: "موقع السائق غير متاح",
-          description: "السائق لم يقم بتشغيل تتبع الموقع بعد. يرجى المحاولة لاحقاً",
-          variant: "destructive"
-        });
-        return;
-      }
-
-      // إذا كان كل شيء صحيح، افتح نافذة التتبع
-      onTrackOrder(order);
-      onClose();
-      
-      toast({
-        title: "تم فتح نافذة التتبع",
-        description: "يمكنك الآن متابعة موقع السائق في الوقت الفعلي"
-      });
-      
-    } catch (err) {
-      console.error('خطأ في فحص موقع السائق:', err);
-      toast({
-        title: "خطأ في النظام",
-        description: "حدث خطأ أثناء فحص موقع السائق. يرجى المحاولة مرة أخرى",
-        variant: "destructive"
-      });
-    }
+    toast({
+      title: "تم فتح نافذة التتبع",
+      description: "يمكنك الآن متابعة موقع السائق في الوقت الفعلي"
+    });
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[80vh]">
-        <DialogHeader>
+      <DialogContent className="max-w-2xl w-[95vw] max-h-[85vh] flex flex-col overflow-hidden p-4 sm:p-6">
+        <DialogHeader className="shrink-0">
           <div className="flex items-center justify-between">
             <DialogTitle className="text-right text-xl font-bold">الطلبات النشطة</DialogTitle>
             <Button variant="ghost" size="sm" onClick={onClose} aria-label="إغلاق النافذة">
@@ -241,7 +217,7 @@ const ActiveOrdersModal = ({ isOpen, onClose, onTrackOrder }: ActiveOrdersModalP
           <DialogDescription className="sr-only">اعرض طلباتك النشطة وتابع طلبك مباشرة من نفس البطاقة</DialogDescription>
         </DialogHeader>
 
-        <div className="mt-4">
+        <div className="mt-4 flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-1 px-1">
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <div className="text-center">
@@ -265,8 +241,7 @@ const ActiveOrdersModal = ({ isOpen, onClose, onTrackOrder }: ActiveOrdersModalP
               </div>
             </div>
           ) : (
-            <ScrollArea className="max-h-[500px]">
-              <div className="space-y-4">
+            <div className="space-y-4 pb-2">
                 {orders.map((order, index) => {
                   const trackingInfo = getTrackingAvailability(order);
                   const IconComponent = trackingInfo.icon;
@@ -274,13 +249,13 @@ const ActiveOrdersModal = ({ isOpen, onClose, onTrackOrder }: ActiveOrdersModalP
                   return (
                     <Card key={order.id} className="hover:shadow-md transition-shadow">
                       <CardContent className="p-4">
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center font-bold text-blue-700">
+                        <div className="flex items-start justify-between gap-2 mb-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-8 h-8 shrink-0 bg-blue-100 rounded-full flex items-center justify-center font-bold text-blue-700">
                               {index + 1}
                             </div>
-                            <div>
-                              <h3 className="font-semibold text-lg">طلب #{order.id}</h3>
+                            <div className="min-w-0">
+                              <h3 className="font-semibold text-lg truncate">طلب #{order.id}</h3>
                               <p className="text-sm text-gray-500">
                                 {new Date(order.created_at).toLocaleDateString('ar-IQ', {
                                   year: 'numeric',
@@ -292,15 +267,15 @@ const ActiveOrdersModal = ({ isOpen, onClose, onTrackOrder }: ActiveOrdersModalP
                               </p>
                             </div>
                           </div>
-                          <Badge className={`${getStatusColor(order.status)} text-white`}>
+                          <Badge className={`${getStatusColor(order.status)} text-white shrink-0 whitespace-nowrap`}>
                             {getStatusText(order.status)}
                           </Badge>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-                          <div className="flex items-center gap-2">
-                            <MapPin className="h-4 w-4 text-gray-500" />
-                            <span className="text-sm">{order.address}</span>
+                          <div className="flex items-start gap-2">
+                            <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-gray-500" />
+                            <span className="text-sm break-words">{order.address}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <Phone className="h-4 w-4 text-gray-500" />
@@ -325,7 +300,7 @@ const ActiveOrdersModal = ({ isOpen, onClose, onTrackOrder }: ActiveOrdersModalP
 
                         <Separator className="my-3" />
 
-                        <div className="flex items-center justify-between">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
                           <div className="flex items-center gap-2">
                             <IconComponent className={`h-4 w-4 ${trackingInfo.color}`} />
                             <span className={`text-sm ${trackingInfo.color} font-medium`}>
@@ -341,7 +316,7 @@ const ActiveOrdersModal = ({ isOpen, onClose, onTrackOrder }: ActiveOrdersModalP
                               onClick={() => handleTrackOrder(order)}
                               disabled={!trackingInfo.canTrack}
                               size="sm"
-                              className={`${
+                              className={`min-h-11 ${
                                 trackingInfo.canTrack 
                                   ? 'bg-blue-600 hover:bg-blue-700 text-white' 
                                   : 'bg-gray-200 text-gray-500 cursor-not-allowed'
@@ -356,8 +331,7 @@ const ActiveOrdersModal = ({ isOpen, onClose, onTrackOrder }: ActiveOrdersModalP
                     </Card>
                   );
                 })}
-              </div>
-            </ScrollArea>
+            </div>
           )}
         </div>
       </DialogContent>
