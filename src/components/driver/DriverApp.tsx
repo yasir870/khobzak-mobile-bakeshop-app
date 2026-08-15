@@ -585,7 +585,7 @@ const DriverApp = ({ onLogout }: DriverAppProps) => {
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-3 p-3 pt-0 sm:p-6 sm:pt-0">
-                    <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2 sm:gap-4 text-sm">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-4 text-sm">
                       <div className="flex items-center gap-2 min-w-0">
                         <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
                         <span className="truncate">{new Date(order.created_at).toLocaleDateString('ar-IQ')}</span>
